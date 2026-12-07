@@ -126,10 +126,10 @@ function DemandeCard({ d, userId, onDeleted, onCorrected }: { d: DemandeRow; use
       background: 'white', border: '1px solid var(--abed-border)', borderRadius: 10,
       padding: '18px 22px', marginBottom: 14,
     }}>
-      <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
-        <div style={{ flex: 1 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 4 }}>
-            <span style={{ fontSize: 16, fontWeight: 700 }}>{d.titre}</span>
+      <div style={{ display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12 }}>
+        <div style={{ flex: '1 1 260px', minWidth: 0, overflowWrap: 'anywhere' }}>
+          <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 4 }}>
+            <span style={{ fontSize: 16, fontWeight: 700, minWidth: 0 }}>{d.titre}</span>
             <span style={{
               fontSize: 11, fontWeight: 700, padding: '2px 9px', borderRadius: 20,
               background: d.statut === 'complete' ? '#dcfce7' : d.statut === 'refusee' ? '#fee2e2' : '#fef3c7',
@@ -181,11 +181,11 @@ function DemandeCard({ d, userId, onDeleted, onCorrected }: { d: DemandeRow; use
           </div>
         </div>
         {canSign && (
-          <div style={{ flexShrink: 0 }}>
+          <div style={{ flexShrink: 0, maxWidth: '100%' }}>
             <a
               href={`/signatures/${d.id}/signer`}
               style={{
-                display: 'inline-block',
+                display: 'inline-block', textAlign: 'center', maxWidth: '100%', boxSizing: 'border-box',
                 padding: '9px 20px', borderRadius: 8, fontSize: 13, fontWeight: 700,
                 background: 'var(--abed-green)', color: 'white', textDecoration: 'none',
               }}

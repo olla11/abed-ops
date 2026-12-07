@@ -216,7 +216,7 @@ function PdfCanvasViewer({
     if (pos) onPlace(Math.round(pos.x * 10) / 10, Math.round(pos.y * 10) / 10)
   }
 
-  function handleSigMouseDown(e: React.MouseEvent) {
+  function handleSigPointerDown(e: React.PointerEvent) {
     e.preventDefault(); e.stopPropagation()
     const sigRect = (e.currentTarget as HTMLElement).getBoundingClientRect()
     dragOffsetRef.current = { x: e.clientX - sigRect.left - sigRect.width / 2, y: e.clientY - sigRect.top - sigRect.height / 2 }
@@ -226,24 +226,31 @@ function PdfCanvasViewer({
 
   useEffect(() => {
     if (!isDragging) return
-    function onMove(e: MouseEvent) {
+    // Pointer Events : souris et doigt avec le même code (signature sur téléphone).
+    function onMove(e: PointerEvent) {
+      e.preventDefault()
       const pos = getPct(e.clientX - dragOffsetRef.current.x, e.clientY - dragOffsetRef.current.y)
       if (pos) setDragPos({ x: Math.round(pos.x * 10) / 10, y: Math.round(pos.y * 10) / 10 })
     }
-    function onUp(e: MouseEvent) {
+    function onUp(e: PointerEvent) {
       setIsDragging(false); setDragPos(null)
       const pos = getPct(e.clientX - dragOffsetRef.current.x, e.clientY - dragOffsetRef.current.y)
       if (pos) onDragEnd(Math.round(pos.x * 10) / 10, Math.round(pos.y * 10) / 10)
     }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
   }, [isDragging])
 
   // Redimensionnement proportionnel : la poignée au coin du tampon donne
   // l'échelle en comparant la distance courant→centre à la distance de
   // départ. Un seul facteur pour largeur et hauteur — jamais de déformation.
-  function handleResizeStart(e: React.MouseEvent) {
+  function handleResizeStart(e: React.PointerEvent) {
     e.preventDefault(); e.stopPropagation()
     const rect = blockRef.current?.getBoundingClientRect()
     if (!rect) return
@@ -256,16 +263,22 @@ function PdfCanvasViewer({
 
   useEffect(() => {
     if (!isResizing) return
-    function onMove(e: MouseEvent) {
+    function onMove(e: PointerEvent) {
+      e.preventDefault()
       const { scale, centerX, centerY, initialDist } = resizeStartRef.current
       const dist = Math.hypot(e.clientX - centerX, e.clientY - centerY)
       const next = Math.max(SIG_SCALE_MIN, Math.min(SIG_SCALE_MAX, scale * (dist / initialDist)))
       onScaleChange(Math.round(next * 100) / 100)
     }
     function onUp() { setIsResizing(false) }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
   }, [isResizing])
 
   const displayPos = isDragging ? dragPos : sigPos
@@ -313,19 +326,22 @@ function PdfCanvasViewer({
         </div>
       )}
       {displayPos && !placingMode && (
-        <div ref={blockRef} onMouseDown={locked ? undefined : handleSigMouseDown}
-          style={{ position: 'absolute', left: `${displayPos.x}%`, top: `${displayPos.y}%`, transform: `translate(-50%, -50%) scale(${sigScale})`, cursor: locked ? 'default' : (isDragging ? 'grabbing' : 'grab'), zIndex: 10 }}>
+        <div ref={blockRef} onPointerDown={locked ? undefined : handleSigPointerDown}
+          style={{ position: 'absolute', left: `${displayPos.x}%`, top: `${displayPos.y}%`, transform: `translate(-50%, -50%) scale(${sigScale})`, cursor: locked ? 'default' : (isDragging ? 'grabbing' : 'grab'), zIndex: 10, touchAction: locked ? 'auto' : 'none', userSelect: 'none', WebkitUserSelect: 'none' }}>
           {sigBlock}
           {!isDragging && (
+            // Zone de prise de 36 px autour du rond bleu : assez grande pour un doigt.
             <div
-              onMouseDown={handleResizeStart}
+              onPointerDown={handleResizeStart}
               title="Glisser pour redimensionner"
               style={{
-                position: 'absolute', right: -8, bottom: -8, width: 16, height: 16,
-                borderRadius: '50%', background: 'white', border: '2px solid #2563eb',
-                cursor: isResizing ? 'nwse-resize' : 'nwse-resize', zIndex: 11, boxShadow: '0 1px 3px rgba(0,0,0,.3)',
+                position: 'absolute', right: -18, bottom: -18, width: 36, height: 36,
+                display: 'flex', alignItems: 'center', justifyContent: 'center',
+                cursor: 'nwse-resize', zIndex: 11, touchAction: 'none',
               }}
-            />
+            >
+              <span style={{ width: 16, height: 16, borderRadius: '50%', background: 'white', border: '2px solid #2563eb', boxShadow: '0 1px 3px rgba(0,0,0,.3)' }} />
+            </div>
           )}
         </div>
       )}
@@ -674,11 +690,30 @@ export default function ExterneSignerClient({
     )
   }
 
+  const peutConfirmer = !!(sigPos || (!docUrl && !loadingDoc && !docError)) && !showRefuseForm
+
   // Étape 2 : consulter et signer le document
   return (
-    <div style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
-      <div style={{ flex: '0 0 62%', background: '#525659', borderRight: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column' }}>
-        <div style={{ padding: '10px 16px', background: '#3d4043', borderBottom: '1px solid #2a2d30', fontSize: 13, fontWeight: 600, color: '#e5e7eb', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
+    <div className="signer-layout" style={{ display: 'flex', height: '100vh', overflow: 'hidden' }}>
+      {/* Téléphone : document puis panneau empilés, et une barre fixe en bas
+          pour signer (même principe que la page de signature interne). */}
+      <style>{`
+        .signer-barre-mobile { display: none; }
+        @media (max-width: 860px) {
+          .signer-layout { flex-direction: column !important; height: auto !important; overflow: visible !important; padding-bottom: 76px; }
+          .signer-doc { flex: none !important; min-width: 0 !important; border-right: none !important; }
+          .signer-doc-scroll { flex: none !important; overflow: visible !important; }
+          .signer-toolbar { flex-wrap: wrap; }
+          .signer-panel { flex: none !important; min-width: 0 !important; padding: 22px 16px !important; overflow: visible !important; }
+          .signer-barre-mobile {
+            display: flex; gap: 8px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 400;
+            padding: 10px 12px calc(10px + env(safe-area-inset-bottom)); background: white;
+            border-top: 1px solid #e5e7eb; box-shadow: 0 -4px 16px rgba(0,0,0,.08);
+          }
+        }
+      `}</style>
+      <div className="signer-doc" style={{ flex: '0 0 62%', background: '#525659', borderRight: '1px solid #e5e7eb', display: 'flex', flexDirection: 'column' }}>
+        <div className="signer-toolbar" style={{ padding: '10px 16px', background: '#3d4043', borderBottom: '1px solid #2a2d30', fontSize: 13, fontWeight: 600, color: '#e5e7eb', display: 'flex', alignItems: 'center', gap: 8, flexShrink: 0 }}>
           <span style={{ flex: 1, overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap' }}>📄 {titre}</span>
           {fichierUrl && !placingMode && (
             <button onClick={telechargerDocument}
@@ -708,7 +743,7 @@ export default function ExterneSignerClient({
           {sigPos && !placingMode && !zoneImposee && <span style={{ fontSize: 12, color: '#86efac', flexShrink: 0 }}>↕ Glissez pour repositionner</span>}
         </div>
 
-        <div style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
+        <div className="signer-doc-scroll" style={{ flex: 1, overflowY: 'auto', overflowX: 'hidden' }}>
           {loadingDoc ? (
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', height: '100%', color: '#9ca3af', fontSize: 14 }}>Chargement...</div>
           ) : docError ? (
@@ -756,7 +791,7 @@ export default function ExterneSignerClient({
         )}
       </div>
 
-      <div style={{ flex: '0 0 38%', padding: '28px 24px', background: 'white', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
+      <div id="signer-panel" className="signer-panel" style={{ flex: '0 0 38%', padding: '28px 24px', background: 'white', display: 'flex', flexDirection: 'column', gap: 16, overflowY: 'auto' }}>
         <h2 style={{ margin: 0, fontSize: 19, color: '#111827', fontWeight: 700 }}>Votre signature</h2>
         {description && <p style={{ margin: 0, fontSize: 13, color: '#6b7280' }}>{description}</p>}
 
@@ -906,6 +941,30 @@ export default function ExterneSignerClient({
           )}
         </div>
       </div>
+
+      {!showRefuseForm && (
+        <div className="signer-barre-mobile">
+          <button type="button" onClick={() => document.getElementById('signer-panel')?.scrollIntoView({ behavior: 'smooth' })}
+            style={{ flex: '0 0 auto', padding: '12px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, background: 'white', border: '1px solid #e5e7eb', color: '#374151', cursor: 'pointer' }}>
+            Options ↓
+          </button>
+          {peutConfirmer ? (
+            <button onClick={confirmSign} disabled={loading}
+              style={{ flex: 1, padding: '12px 14px', borderRadius: 8, fontSize: 14, fontWeight: 700, background: '#16a34a', color: 'white', border: 'none', cursor: loading ? 'not-allowed' : 'pointer', opacity: loading ? 0.7 : 1 }}>
+              {loading ? 'Signature en cours...' : '✅ Confirmer la signature'}
+            </button>
+          ) : docUrl && !placingMode ? (
+            <button onClick={zoneImposee ? confirmerZone : () => { setPlacingMode(true); window.scrollTo({ top: 0, behavior: 'smooth' }) }}
+              style={{ flex: 1, padding: '12px 14px', borderRadius: 8, fontSize: 14, fontWeight: 700, background: '#16a34a', color: 'white', border: 'none', cursor: 'pointer' }}>
+              {zoneImposee ? 'Poser ma signature ici' : 'Placer ma signature'}
+            </button>
+          ) : (
+            <div style={{ flex: 1, display: 'flex', alignItems: 'center', fontSize: 13, color: '#1e40af', fontWeight: 600 }}>
+              {placingMode ? '👆 Touchez le document à l\'endroit voulu' : 'Chargement...'}
+            </div>
+          )}
+        </div>
+      )}
     </div>
   )
 }

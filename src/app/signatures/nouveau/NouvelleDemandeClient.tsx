@@ -102,7 +102,7 @@ function ZonePdfEditor({
     onPlace(activeKey, page, x, y)
   }
 
-  function handleRectMouseDown(key: string, e: React.MouseEvent) {
+  function handleRectPointerDown(key: string, e: React.PointerEvent) {
     e.preventDefault()
     e.stopPropagation()
     const rect = canvasRef.current?.getBoundingClientRect()
@@ -116,17 +116,25 @@ function ZonePdfEditor({
 
   useEffect(() => {
     if (!draggingKey) return
-    function onMove(e: MouseEvent) {
+    // Pointer Events : souris, doigt et stylet avec le même code, pour que
+    // la zone puisse aussi être déplacée au doigt sur téléphone.
+    function onMove(e: PointerEvent) {
       const rect = canvasRef.current?.getBoundingClientRect()
       if (!rect || !draggingKey) return
+      e.preventDefault()
       const x = Math.round(Math.max(2, Math.min(98, ((e.clientX - dragOffsetRef.current.dx - rect.left) / rect.width) * 100)) * 10) / 10
       const y = Math.round(Math.max(2, Math.min(98, ((e.clientY - dragOffsetRef.current.dy - rect.top) / rect.height) * 100)) * 10) / 10
       onPlace(draggingKey, page, x, y)
     }
     function onUp() { setDraggingKey(null) }
-    window.addEventListener('mousemove', onMove)
-    window.addEventListener('mouseup', onUp)
-    return () => { window.removeEventListener('mousemove', onMove); window.removeEventListener('mouseup', onUp) }
+    window.addEventListener('pointermove', onMove, { passive: false })
+    window.addEventListener('pointerup', onUp)
+    window.addEventListener('pointercancel', onUp)
+    return () => {
+      window.removeEventListener('pointermove', onMove)
+      window.removeEventListener('pointerup', onUp)
+      window.removeEventListener('pointercancel', onUp)
+    }
   }, [draggingKey, page, onPlace])
 
   const markersOnPage = entries
@@ -154,7 +162,7 @@ function ZonePdfEditor({
           style={{ display: 'block', width: '100%', height: 'auto', cursor: activeKey ? 'crosshair' : 'default', visibility: error ? 'hidden' : 'visible' }} />
         {markersOnPage.map(m => (
           <div key={m.key}
-            onMouseDown={e => handleRectMouseDown(m.key, e)}
+            onPointerDown={e => handleRectPointerDown(m.key, e)}
             title="Glisser pour déplacer cette zone"
             style={{
               position: 'absolute', left: `${m.zone.x}%`, top: `${m.zone.y}%`,
@@ -162,6 +170,7 @@ function ZonePdfEditor({
               transform: 'translate(-50%, -50%)',
               border: '2px solid var(--abed-green)', background: 'rgba(99,165,33,0.16)',
               borderRadius: 6, cursor: draggingKey === m.key ? 'grabbing' : 'grab', zIndex: 4,
+              touchAction: 'none', userSelect: 'none', WebkitUserSelect: 'none',
               boxShadow: draggingKey === m.key ? '0 4px 14px rgba(0,0,0,.3)' : 'none',
             }}>
             <span style={{
