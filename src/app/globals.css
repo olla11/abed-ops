@@ -267,9 +267,25 @@ th { color: var(--abed-muted); font-size: 12px; text-transform: uppercase; lette
   /* Hero accueil (prototype : carte compacte) */
   .hero-accueil { padding: 22px 20px !important; border-radius: 16px !important; margin-bottom: 18px !important; }
 
-  /* Sidebar projets → masquée sur mobile */
+  /* Sidebar projets → masquée sur mobile, sauf sur /projets où elle
+     devient la liste des projets en pleine largeur (sinon impossible
+     d'ouvrir un projet depuis un téléphone). */
   .projets-sidebar { display: none !important; width: 0 !important; }
   .projets-main { flex: 1; }
+  .projets-sidebar.projets-sidebar-liste { display: block !important; width: 100% !important; }
+  .projets-sidebar-liste .projets-sidebar-panel {
+    position: static !important; width: 100% !important; border-right: none !important;
+    height: calc(100vh - 60px - var(--tabbar-h) - env(safe-area-inset-bottom)) !important;
+  }
+  .projets-accueil-vide { display: none !important; }
+
+  /* Page d'un projet (Hub) */
+  .hub-detail { padding: 16px !important; }
+  /* Vues Liste et Tableur : grille large → défilement horizontal dans son
+     cadre plutôt que débordement de toute la page. */
+  .hub-grille { overflow-x: auto !important; -webkit-overflow-scrolling: touch; }
+  .hub-grille > div { min-width: 860px; }
+  .task-panel { bottom: calc(var(--tabbar-h) + env(safe-area-inset-bottom)) !important; top: 60px !important; }
 
   .task-panel {
     width: 100% !important;

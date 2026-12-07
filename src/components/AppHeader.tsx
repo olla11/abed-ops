@@ -204,7 +204,9 @@ export default function AppHeader({ userName, userRole, userTitre, typeEmploi, s
     { title: 'Compte', items: [
       { href: '/notifications', label: 'Notifications', Icon: Bell, active: a('/notifications') },
       { href: '/profile', label: 'Mon profil', Icon: UserCircle, active: a('/profile') },
-      { href: '/parametres', label: 'Paramètres', Icon: Settings, active: a('/parametres') },
+      // Page réservée CAF / admin (les autres rôles y étaient renvoyés vers
+      // Timesheets) — même règle que le menu du profil (UserAvatar).
+      ...(['caf', 'admin'].includes(userRole ?? '') ? [{ href: '/parametres', label: 'Paramètres', Icon: Settings, active: a('/parametres') }] : []),
     ]},
   ]
 

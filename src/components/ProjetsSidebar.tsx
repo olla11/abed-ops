@@ -532,7 +532,7 @@ export default function ProjetsSidebar() {
   }
 
   return (
-    <div style={{ width: 260, flexShrink: 0, borderRight: '1px solid #e5e7eb', background: '#fafbfc', height: 'calc(100vh - 60px)', position: 'fixed', top: 60, left: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 150 }}>
+    <div className="projets-sidebar-panel" style={{ width: 260, flexShrink: 0, borderRight: '1px solid #e5e7eb', background: '#fafbfc', height: 'calc(100vh - 60px)', position: 'fixed', top: 60, left: 0, overflow: 'hidden', display: 'flex', flexDirection: 'column', zIndex: 150 }}>
       {/* Header — reste fixe pendant que la liste ci-dessous défile */}
       <div style={{ padding: '16px 12px 10px', borderBottom: '1px solid #e5e7eb', flexShrink: 0 }}>
         <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', marginBottom: 10 }}>

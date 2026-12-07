@@ -515,7 +515,7 @@ export default function ProjetDetailClient({ projet: initial, userId, allProfile
   const todayOffset = ganttDayOffset(todayDate)
 
   return (
-    <div style={{ padding: '24px 32px', paddingRight: selectedActivite ? 460 : 32, transition: 'padding-right 0.2s' }}>
+    <div className="hub-detail" style={{ padding: '24px 32px', paddingRight: selectedActivite ? 460 : 32, transition: 'padding-right 0.2s' }}>
 
       {errorMsg && (
         <div style={{
@@ -538,9 +538,9 @@ export default function ProjetDetailClient({ projet: initial, userId, allProfile
           ← Tous les projets
         </button>
         <div style={{ display: 'flex', alignItems: 'flex-start', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-          <div style={{ flex: 1 }}>
-            <div style={{ display: 'flex', alignItems: 'center', gap: 10, marginBottom: 6 }}>
-              <h1 style={{ fontSize: 24, fontWeight: 900, color: '#111827', margin: 0 }}>{projet.nom}</h1>
+          <div style={{ flex: 1, minWidth: 0 }}>
+            <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 10, marginBottom: 6 }}>
+              <h1 style={{ fontSize: 24, fontWeight: 900, color: '#111827', margin: 0, overflowWrap: 'anywhere' }}>{projet.nom}</h1>
               {editingStatut ? (
                 <select autoFocus className="select" style={{ fontSize: 12 }} defaultValue={projet.statut}
                   onChange={e => changeProjetStatut(e.target.value)} onBlur={() => setEditingStatut(false)}>
@@ -606,7 +606,7 @@ export default function ProjetDetailClient({ projet: initial, userId, allProfile
       {/* === VUE TABLE === */}
       {view === 'table' && (
         <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'visible' }}>
-        <div className="table-wrap" style={{ borderRadius: 12 }}>
+        <div className="table-wrap hub-grille" style={{ borderRadius: 12 }}>
           <div style={{ display: 'grid', gridTemplateColumns: '36px 1fr 170px 140px 110px 130px 36px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', borderRadius: '12px 12px 0 0' }}>
             {['', 'Nom', 'Assigné', 'Statut', 'Priorité', 'Échéance', ''].map((h, i) => (
               <div key={i} style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.04em', borderRight: i < 6 ? '1px solid #f3f4f6' : 'none' }}>{h}</div>
@@ -1151,7 +1151,7 @@ export default function ProjetDetailClient({ projet: initial, userId, allProfile
 
       {/* === VUE TABLEUR === */}
       {view === 'tableur' && (
-        <div style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'visible' }}>
+        <div className="hub-grille" style={{ background: 'white', border: '1px solid #e5e7eb', borderRadius: 12, overflow: 'visible' }}>
           <div style={{ display: 'grid', gridTemplateColumns: '36px 1fr 170px 140px 110px 130px 36px', background: '#f9fafb', borderBottom: '1px solid #e5e7eb', borderRadius: '12px 12px 0 0' }}>
             {['', 'Nom', 'Assigné', 'Statut', 'Priorité', 'Échéance', ''].map((h, i) => (
               <div key={i} style={{ padding: '10px 10px', fontSize: 11, fontWeight: 700, color: '#6b7280', textTransform: 'uppercase', letterSpacing: '.04em', borderRight: i < 6 ? '1px solid #f3f4f6' : 'none' }}>{h}</div>
