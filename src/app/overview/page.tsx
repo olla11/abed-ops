@@ -50,7 +50,7 @@ export default async function OverviewPage() {
       <div className="page-container">
       <div className="section-with-sidenav">
         {showAAFNav ? <AAFNav role={role} /> : <OverviewSideNav />}
-        <div className="section-content" style={{ display: 'grid', gap: 28 }}>
+        <div className="section-content" style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 28 }}>
 
         <div>
           <h1 style={{ color: 'var(--abed-green)', marginBottom: 4 }}>Vue d'ensemble des opérations</h1>

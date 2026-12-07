@@ -117,7 +117,7 @@ function PendingActions({ items, role }: { items: Item[]; role: string }) {
         {pending.slice(0, 5).map(it => {
           const tl = TYPE_LABEL[it.type]
           return (
-            <div key={it.id} style={{ display: 'flex', alignItems: 'center', gap: 8, fontSize: 12, color: '#374151' }}>
+            <div key={it.id} style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, fontSize: 12, color: '#374151', overflowWrap: 'anywhere' }}>
               <span style={{ width: 8, height: 8, borderRadius: '50%', background: tl.color, flexShrink: 0 }} />
               <span style={{ fontWeight: 600 }}>{it.concerne}</span>
               <span style={{ color: '#6b7280' }}>—</span>
@@ -183,7 +183,24 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
   if (loading) return <div className="card"><p style={{ fontSize: 14, color: 'var(--abed-muted)' }}>Chargement…</p></div>
 
   return (
-    <div style={{ display: 'grid', gap: 20 }}>
+    <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 20 }}>
+      {/* Téléphone : chaque dossier devient une carte (type + date, dossier,
+          chez qui, statut + montant) au lieu d'une ligne de 6 colonnes qui
+          débordait de l'écran. */}
+      <style>{`
+        @media (max-width: 768px) {
+          .ov-entete { display: none !important; }
+          .ov-ligne {
+            grid-template-columns: 1fr auto !important; row-gap: 6px !important;
+            grid-template-areas: "type date" "dossier dossier" "chez chez" "statut montant";
+          }
+          .ov-type { grid-area: type; } .ov-date { grid-area: date; text-align: right; }
+          .ov-dossier { grid-area: dossier; min-width: 0; } .ov-chez { grid-area: chez; }
+          .ov-statut { grid-area: statut; } .ov-montant { grid-area: montant; text-align: right; }
+          .ov-dossier > div:first-child { max-width: none !important; white-space: normal !important; }
+          .ov-filtres .input, .ov-filtres .select { max-width: none !important; flex: 1 1 140px; }
+        }
+      `}</style>
 
       {/* ── Actions en attente pour ce rôle ── */}
       <PendingActions items={items} role={role} />
@@ -207,7 +224,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
       </div>
 
       {/* ── Filtres ── */}
-      <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
+      <div className="ov-filtres" style={{ display: 'flex', gap: 10, flexWrap: 'wrap', alignItems: 'center' }}>
         <input className="input" placeholder="🔍 Rechercher…" value={filterTexte}
           style={{ maxWidth: 220, fontSize: 13 }}
           onChange={e => setFilterTexte(e.target.value)} />
@@ -247,7 +264,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
         ) : (
           <div>
             {/* En-tête */}
-            <div style={{ display: 'grid', gridTemplateColumns: '110px 1fr 140px 130px 110px 80px',
+            <div className="ov-entete" style={{ display: 'grid', gridTemplateColumns: '110px 1fr 140px 130px 110px 80px',
               gap: 8, padding: '10px 16px', background: '#f9fafb',
               borderBottom: '1px solid var(--abed-border)', fontSize: 11, fontWeight: 700, color: '#6b7280' }}>
               <span>Type</span><span>Dossier / Concerné</span>
@@ -262,7 +279,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
               return (
                 <div key={it.id} style={{ borderBottom: '1px solid var(--abed-border)',
                   opacity: it.clos ? 0.7 : 1 }}>
-                  <div
+                  <div className="ov-ligne"
                     style={{ display: 'grid', gridTemplateColumns: '110px 1fr 140px 130px 110px 80px',
                       gap: 8, padding: '11px 16px', cursor: 'pointer', fontSize: 13,
                       background: isOpen ? '#fafafa' : 'white',
@@ -270,7 +287,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
                     onClick={() => setExpanded(isOpen ? null : it.id)}>
 
                     {/* Type */}
-                    <div>
+                    <div className="ov-type">
                       <span style={{ display: 'inline-block', fontSize: 10, fontWeight: 700,
                         padding: '2px 7px', borderRadius: 999, background: tl.bg, color: tl.color }}>
                         {tl.label}
@@ -281,7 +298,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
                     </div>
 
                     {/* Dossier */}
-                    <div>
+                    <div className="ov-dossier" style={{ minWidth: 0 }}>
                       <div style={{ fontWeight: 600, fontSize: 13, color: '#111827',
                         overflow: 'hidden', textOverflow: 'ellipsis', whiteSpace: 'nowrap', maxWidth: 260 }}
                         title={it.reference}>{it.reference}</div>
@@ -292,18 +309,18 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
                     </div>
 
                     {/* Chez qui */}
-                    <div style={{ fontSize: 11, color: '#374151', lineHeight: 1.3 }}>{it.chez_qui}</div>
+                    <div className="ov-chez" style={{ fontSize: 11, color: '#374151', lineHeight: 1.3 }}>{it.chez_qui}</div>
 
                     {/* Statut */}
-                    <div>{badge(statusLabel(it.status), sc)}</div>
+                    <div className="ov-statut">{badge(statusLabel(it.status), sc)}</div>
 
                     {/* Montant */}
-                    <div style={{ fontSize: 12, fontWeight: 600, color: 'var(--abed-green)' }}>
+                    <div className="ov-montant" style={{ fontSize: 12, fontWeight: 600, color: 'var(--abed-green)' }}>
                       {it.montant != null ? `${Number(it.montant).toLocaleString('fr-FR')} F` : '—'}
                     </div>
 
                     {/* Date */}
-                    <div style={{ fontSize: 11, color: 'var(--abed-muted)' }}>
+                    <div className="ov-date" style={{ fontSize: 11, color: 'var(--abed-muted)' }}>
                       {new Date(it.created_at).toLocaleDateString('fr-FR')}
                     </div>
                   </div>
@@ -322,7 +339,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
                       <div style={{ fontSize: 12, color: '#6b7280' }}>
                         <strong>Circuit :</strong> {it.chez_qui}
                       </div>
-                      <div style={{ display: 'flex', gap: 8 }}>
+                      <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                         {it.type === 'rapport' && it.clos && it.status === 'autorise' && (
                           <a href={`/api/rapports-allocations/${it.id}/etat-paiement-pdf`} target="_blank"
                             className="btn secondary" style={{ fontSize: 12, textDecoration: 'none', padding: '4px 12px' }}>
