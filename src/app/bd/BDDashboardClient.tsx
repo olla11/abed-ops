@@ -36,7 +36,7 @@ function KpiCard({ icon: Icon, label, value, color, sub }: { icon: any; label: s
           <Icon size={15} strokeWidth={2.3} />
         </div>
       </div>
-      <div style={{ fontSize: 32, fontWeight: 800, color: '#111827', lineHeight: 1 }}>{value}</div>
+      <div style={{ fontSize: 32, fontWeight: 800, color: '#111827', lineHeight: 1.1, overflowWrap: 'anywhere' }}>{value}</div>
       {sub && <div style={{ fontSize: 11.5, color: '#6b7280', fontWeight: 500 }}>{sub}</div>}
     </div>
   )
@@ -92,6 +92,15 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
 
   return (
     <div>
+      {/* Téléphone : les deux encadrés du bas (répartition / à surveiller)
+          passent l'un sous l'autre — côte à côte, leur largeur minimale
+          (2 × 280 px) dépassait l'écran. */}
+      <style>{`
+        @media (max-width: 768px) {
+          .bd-deux-col { grid-template-columns: minmax(0, 1fr) !important; }
+          .bd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+        }
+      `}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-end', marginBottom: 28, flexWrap: 'wrap', gap: 16 }}>
         <div>
           <h2 style={{ color: '#111827', margin: '0 0 4px', fontSize: 22, fontWeight: 800 }}>Tableau de bord BD</h2>
@@ -99,7 +108,7 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
             Pipeline de financement — {annee === 'toutes' ? 'toutes années' : `année ${annee}`}
           </p>
         </div>
-        <div style={{ display: 'flex', alignItems: 'center', gap: 10 }}>
+        <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
           <select
             value={annee}
             onChange={e => setAnnee(e.target.value === 'toutes' ? 'toutes' : Number(e.target.value))}
@@ -120,26 +129,26 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
       </div>
 
       <SectionLabel>Pipeline</SectionLabel>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
+      <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
         <KpiCard icon={Target} label="Identifiées" value={nbIdentifiees} color="#475569" />
         <KpiCard icon={Send} label="Soumises" value={nbSoumises} color="#1e40af" sub={`${tauxSoumission}% des identifiées`} />
         <KpiCard icon={Clock} label="En attente de réponse" value={nbEnAttente} color="#b45309" />
       </div>
 
       <SectionLabel>Résultats</SectionLabel>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
+      <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
         <KpiCard icon={CheckCircle2} label="Acceptées" value={nbAccepte} color="#166534" sub={nbSoumises > 0 ? `Taux de succès : ${tauxSucces}% des soumises` : undefined} />
         <KpiCard icon={XCircle} label="Refusées" value={nbRefuse} color="#991b1b" sub={nbSoumises > 0 ? `Taux d'échec : ${tauxEchec}% des soumises` : undefined} />
         <KpiCard icon={HelpCircle} label="Sans réponse" value={nbSansReponse} color="#78716c" sub={nbSoumises > 0 ? `${pctSoumises(nbSansReponse)}% des soumises` : undefined} />
       </div>
 
       <SectionLabel>Finance</SectionLabel>
-      <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 28 }}>
+      <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 28 }}>
         <KpiCard icon={Wallet} label="Montant total demandé" value={fmtFcfa(montantDemande)} color="#6d28d9" />
         <KpiCard icon={TrendingUp} label="Montant total obtenu" value={fmtFcfa(montantObtenu)} color="#0f766e" sub={montantDemande > 0 ? `${tauxConversionValeur}% du montant demandé` : undefined} />
       </div>
 
-      <div style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(280px, 1.3fr)', gap: 16 }}>
+      <div className="bd-deux-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(280px, 1.3fr)', gap: 16 }}>
         <div style={{ background: 'white', borderRadius: 14, padding: 22, border: '1px solid #eef0f2', boxShadow: '0 1px 2px rgba(16,24,40,.04)', display: 'flex', flexDirection: 'column' }}>
           <h3 style={{ margin: '0 0 18px', fontSize: 14, fontWeight: 700, color: '#111827' }}>Répartition par statut</h3>
           {repartition.length === 0 ? (
@@ -168,7 +177,7 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
           )}
         </div>
 
-        <div style={{ background: 'white', borderRadius: 14, padding: 22, border: '1px solid #eef0f2', boxShadow: '0 1px 2px rgba(16,24,40,.04)' }}>
+        <div style={{ background: 'white', borderRadius: 14, padding: 22, border: '1px solid #eef0f2', boxShadow: '0 1px 2px rgba(16,24,40,.04)', minWidth: 0 }}>
           <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 16 }}>
             <CalendarDays size={16} color="#b45309" />
             <h3 style={{ margin: 0, fontSize: 14, fontWeight: 700, color: '#111827' }}>À surveiller (15 prochains jours)</h3>
@@ -201,7 +210,7 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
         </div>
       </div>
 
-      <div style={{ display: 'flex', gap: 10, marginTop: 24 }}>
+      <div style={{ display: 'flex', gap: 10, marginTop: 24, flexWrap: 'wrap' }}>
         <Link href="/bd/opportunites" className="btn secondary">Voir les opportunités</Link>
         <Link href="/bd/calendrier" className="btn secondary">Voir le calendrier</Link>
       </div>
