@@ -25,7 +25,7 @@ export async function GET(req: NextRequest) {
 
   const { data: profils } = await admin
     .from('profiles').select('id, nom, prenoms, email, manager_id, badge_actif, badge_jours_semaine')
-    .eq('archived', false).eq('badge_actif', true)
+    .eq('archived', false).is('registration_status', null).eq('badge_actif', true)
   if (!profils?.length) return NextResponse.json({ ok: true, sent: 0 })
 
   // Fenêtre de récupération large : un planning d'1 seul jour/semaine peut

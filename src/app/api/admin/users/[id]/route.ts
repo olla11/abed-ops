@@ -161,7 +161,20 @@ export async function DELETE(
   // ── profiles ──
   await admin.from('profiles').update({ manager_id: null }).eq('manager_id', id)
   const { error: eProf } = await admin.from('profiles').delete().eq('id', id)
-  if (eProf) return fail('profiles', eProf.message)
+  if (eProf) {
+    // Lien restant vers un historique réel (don, contrat, congé validé...) :
+    // message clair plutôt que l'erreur technique de la base.
+    if (eProf.code === '23503' || /foreign key/i.test(eProf.message)) {
+      return NextResponse.json({ error: 'Cette personne a un historique enregistré dans le système : utilisez « Archiver » plutôt que la suppression.' }, { status: 400 })
+    }
+    return fail('profiles', eProf.message)
+  }
+
+  // ── fichiers personnels (photo, pièce d'identité) ──
+  for (const bucket of ['avatars', 'dossiers-personnel']) {
+    const { data: fichiers } = await admin.storage.from(bucket).list(id)
+    if (fichiers?.length) await admin.storage.from(bucket).remove(fichiers.map(f => `${id}/${f.name}`))
+  }
 
   // ── compte Auth ──
   const { error: authErr } = await admin.auth.admin.deleteUser(id)

@@ -32,6 +32,8 @@ export const getCachedPersonnel = () =>
         .select('id, nom, prenoms, role, type_emploi, direction, fonction, email, telephone, civilite, manager_id, genre, ville, niveau_etude, nombre_enfants, matricule, adresse, badge_actif, badge_jours_semaine')
         .neq('role', 'admin')
         .eq('archived', false)
+        // Inscriptions pas encore activées : pas (encore) du personnel.
+        .is('registration_status', null)
         .order('prenoms')
       return data ?? []
     },

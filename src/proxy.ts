@@ -104,6 +104,18 @@ async function proxyInterne(req: NextRequest, event: NextFetchEvent) {
     return NextResponse.redirect(new URL('/login', req.url))
   }
 
+  // Compte inscrit mais pas encore activé par l'administration : bloqué ici,
+  // côté serveur, et plus seulement sur l'écran de connexion (une session
+  // ouverte autrement, ex. après un « mot de passe oublié », pouvait sinon
+  // naviguer dans l'application). Le marqueur est tenu à jour par la base
+  // (trigger sync_compte_en_attente) dans les métadonnées d'authentification.
+  if (user?.app_metadata?.compte_en_attente && !isPublic) {
+    if (path.startsWith('/api/')) {
+      return NextResponse.json({ error: 'Compte en attente d\'activation' }, { status: 403 })
+    }
+    return NextResponse.redirect(new URL('/login?attente=1', req.url))
+  }
+
   // Journal d'audit : trace toute requête d'un utilisateur connecté (navigation
   // comprise). Écrit après coup via waitUntil — ne retarde jamais la réponse.
   // Les requêtes de simple préchargement de lien (survol) sont ignorées pour

@@ -1,6 +1,6 @@
 'use client'
 export const dynamic = 'force-dynamic'
-import { useState, useTransition } from 'react'
+import { useEffect, useState, useTransition } from 'react'
 import { useRouter } from 'next/navigation'
 import Link from 'next/link'
 import { Eye, EyeOff, Loader2 } from 'lucide-react'
@@ -20,6 +20,15 @@ export default function LoginPage() {
   const [err, setErr] = useState('')
   const [loading, setLoading] = useState(false)
 
+  // Renvoyé ici par le middleware parce que le compte n'est pas encore
+  // activé : on ferme la session restée ouverte et on explique pourquoi.
+  useEffect(() => {
+    if (new URLSearchParams(window.location.search).get('attente') !== '1') return
+    supabase.auth.signOut().catch(() => {})
+    setErr('Votre compte est en attente d\'activation par l\'administrateur système. Vous serez notifié(e) par email dès que votre accès sera configuré.')
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
   async function signIn(e: React.FormEvent) {
     e.preventDefault()
     setLoading(true); setErr('')
@@ -37,6 +46,17 @@ export default function LoginPage() {
     const { data: profile } = await supabase
       .from('profiles').select('registration_status').eq('id', data.user.id).single()
 
+    // Email déjà confirmé par un autre chemin (ex. lien « mot de passe
+    // oublié », qui confirme aussi l'adresse) : l'inscription restait
+    // bloquée à « email non confirmé » sans jamais arriver chez
+    // l'administration. On la fait passer en attente d'activation.
+    if (profile?.registration_status === 'pending_email' && data.user.email_confirmed_at) {
+      await fetch('/api/auth/confirm-registration', { method: 'POST' }).catch(() => {})
+      await supabase.auth.signOut()
+      setLoading(false)
+      setErr('Votre compte est en attente d\'activation par l\'administrateur système. Vous serez notifié(e) par email dès que votre accès sera configuré.')
+      return
+    }
     if (profile?.registration_status === 'pending_email') {
       await supabase.auth.signOut()
       setLoading(false)

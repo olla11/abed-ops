@@ -19,7 +19,7 @@ export async function GET(req: NextRequest) {
   const debutJour = debutJourLocal()
 
   const { data: profils } = await admin.from('profiles')
-    .select('id, badge_actif, badge_jours_semaine').eq('archived', false)
+    .select('id, badge_actif, badge_jours_semaine').eq('archived', false).is('registration_status', null)
   if (!profils?.length) return NextResponse.json({ ok: true, marked: 0 })
 
   // Badgeage désactivé, ou pas un jour attendu pour cette personne

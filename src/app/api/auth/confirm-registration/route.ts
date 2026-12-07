@@ -22,13 +22,16 @@ export async function POST(_req: NextRequest) {
 
   if (!profile) return NextResponse.json({ error: 'Profil introuvable' }, { status: 404 })
 
-  // Only update if still pending_email (idempotent)
-  if (profile.registration_status === 'pending_email') {
-    await admin
-      .from('profiles')
-      .update({ registration_status: 'pending_activation' })
-      .eq('id', user.id)
-  }
+  // Uniquement au passage pending_email → pending_activation : sinon chaque
+  // appel renverrait les emails (à la personne et à l'administration).
+  if (profile.registration_status !== 'pending_email') return NextResponse.json({ ok: true })
+  const { data: passe } = await admin
+    .from('profiles')
+    .update({ registration_status: 'pending_activation' })
+    .eq('id', user.id)
+    .eq('registration_status', 'pending_email')
+    .select('id')
+  if (!passe?.length) return NextResponse.json({ ok: true })
 
   const appUrl = process.env.NEXT_PUBLIC_APP_URL ?? 'https://myabed.vercel.app'
   const civ = profile.civilite || 'M.'
@@ -77,6 +80,20 @@ export async function POST(_req: NextRequest) {
       .is('registration_status', null)
 
     if (admins && admins.length > 0) {
+      // Notification dans l'application aussi (cloche), pas seulement l'email.
+      const { data: adminsIds } = await admin
+        .from('profiles').select('id')
+        .in('role', ['admin', 'superadmin', 'caf'])
+        .eq('archived', false)
+        .is('registration_status', null)
+      if (adminsIds?.length) {
+        await admin.from('notifications').insert(adminsIds.map((a: any) => ({
+          user_id: a.id,
+          titre: 'Nouveau compte à activer',
+          message: `${fullName} a confirmé son email et attend l'activation de son compte.`,
+          lien: '/admin/inscriptions',
+        })))
+      }
       const adminEmails = admins.map((a: any) => a.email)
       await sendEmail({
         to: adminEmails,
