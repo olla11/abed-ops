@@ -211,7 +211,7 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
             <p style={{ color: 'var(--abed-muted)', fontSize: 13, margin: '0 0 12px' }}>
               {localContrats.length} document{localContrats.length > 1 ? 's' : ''} contractuel{localContrats.length > 1 ? 's' : ''}
             </p>
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
               {localContrats.map(c => {
                 const wf = WORKFLOW_LABELS[c.workflow_statut ?? 'envoye_employe'] ?? WORKFLOW_LABELS['envoye_employe']
                 const needsSignature = c.workflow_statut === 'envoye_employe'
@@ -224,17 +224,17 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
                       borderRadius: 12, padding: '18px 22px', cursor: 'pointer',
                       boxShadow: needsSignature ? '0 2px 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.06)',
                       transition: 'all 0.15s',
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+                      display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12,
                     }}
                     onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.10)')}
                     onMouseLeave={e => (e.currentTarget.style.boxShadow = needsSignature ? '0 2px 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.06)')}
                   >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div style={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                         <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#6b7280' }}>{c.numero ?? '—'}</span>
                         <span style={{
                           fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
-                          background: wf.bg, color: wf.color, display: 'inline-flex', alignItems: 'center', gap: 4,
+                          background: wf.bg, color: wf.color, display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
                         }}><wf.Icon size={12} strokeWidth={2.5} /> {wf.label}</span>
                       </div>
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>
@@ -244,7 +244,7 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
                         {c.poste ?? '—'} · Du {fmtDate(c.date_debut)}{c.date_fin ? ` au ${fmtDate(c.date_fin)}` : ' (CDI)'}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
                       {needsSignature && (
                         <button
                           onClick={e => { e.stopPropagation(); setConfirmSignId(c.id) }}
@@ -277,7 +277,7 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
             <p style={{ color: 'var(--abed-muted)', fontSize: 13, margin: '0 0 12px' }}>
               Contrats et documents à signer en tant que représentant de l&apos;organisation.
             </p>
-            <div style={{ display: 'grid', gap: 12 }}>
+            <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 1fr)', gap: 12 }}>
               {localASigner.map(c => {
                 const wf = WORKFLOW_LABELS_SIGNATAIRE[c.workflow_statut ?? ''] ?? DEFAULT_WF
                 const needsAction = c.workflow_statut === 'envoye_signataire' || c.workflow_statut === 'envoye_de'
@@ -291,17 +291,17 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
                       borderRadius: 12, padding: '18px 22px', cursor: 'pointer',
                       boxShadow: needsAction ? '0 2px 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.06)',
                       transition: 'all 0.15s',
-                      display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 12,
+                      display: 'flex', flexWrap: 'wrap', justifyContent: 'space-between', alignItems: 'center', gap: 12,
                     }}
                     onMouseEnter={e => (e.currentTarget.style.boxShadow = '0 4px 16px rgba(0,0,0,0.10)')}
                     onMouseLeave={e => (e.currentTarget.style.boxShadow = needsAction ? '0 2px 12px rgba(245,158,11,0.15)' : '0 1px 3px rgba(0,0,0,0.06)')}
                   >
-                    <div style={{ flex: 1, minWidth: 0 }}>
-                      <div style={{ display: 'flex', alignItems: 'center', gap: 8, marginBottom: 4 }}>
+                    <div style={{ flex: '1 1 240px', minWidth: 0, overflowWrap: 'anywhere' }}>
+                      <div style={{ display: 'flex', flexWrap: 'wrap', alignItems: 'center', gap: 8, marginBottom: 4 }}>
                         <span style={{ fontSize: 12, fontFamily: 'monospace', color: '#6b7280' }}>{c.numero ?? '—'}</span>
                         <span style={{
                           fontSize: 11, fontWeight: 700, padding: '2px 8px', borderRadius: 999,
-                          background: wf.bg, color: wf.color, display: 'inline-flex', alignItems: 'center', gap: 4,
+                          background: wf.bg, color: wf.color, display: 'inline-flex', alignItems: 'center', gap: 4, whiteSpace: 'nowrap',
                         }}><wf.Icon size={12} strokeWidth={2.5} /> {wf.label}</span>
                       </div>
                       <div style={{ fontSize: 15, fontWeight: 700, color: '#111827' }}>
@@ -311,7 +311,7 @@ export default function MesContratsClient({ contrats, contratsASigner, canSign, 
                         {c.poste ?? '—'} · Du {fmtDate(c.date_debut)}{c.date_fin ? ` au ${fmtDate(c.date_fin)}` : ' (CDI)'}
                       </div>
                     </div>
-                    <div style={{ display: 'flex', gap: 8, flexShrink: 0 }}>
+                    <div style={{ display: 'flex', gap: 8, flexShrink: 0, marginLeft: 'auto' }}>
                       {needsAction && (
                         <button
                           onClick={e => { e.stopPropagation(); setSelectedSig(c) }}

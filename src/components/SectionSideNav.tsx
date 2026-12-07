@@ -1,7 +1,7 @@
 'use client'
 import Link from 'next/link'
 import { usePathname } from 'next/navigation'
-import { useEffect, useState } from 'react'
+import { useEffect, useRef, useState } from 'react'
 import { ChevronLeft, ChevronRight } from 'lucide-react'
 import type { LucideIcon } from 'lucide-react'
 
@@ -36,6 +36,22 @@ export default function SectionSideNav({ items, title }: { items: SideNavItem[];
   const pathname = usePathname()
   const [collapsed, setCollapsed] = useState(false)
   const [ready, setReady] = useState(false)
+  const navRef = useRef<HTMLElement>(null)
+  const boutonActif = items.find(i => i.kind === 'button' && i.active)
+  const cleActive = boutonActif && boutonActif.kind === 'button' ? boutonActif.key : ''
+
+  // Téléphone : le sous-menu est une rangée qui défile horizontalement et
+  // chaque page le recrée, donc il revenait au début après chaque clic (il
+  // fallait re-défiler pour retrouver l'onglet ouvert). On ramène l'item
+  // actif au centre de la rangée, sans animation. Sans effet sur ordinateur,
+  // où la barre est verticale et ne défile pas en largeur.
+  useEffect(() => {
+    const nav = navRef.current
+    if (!nav || !ready || nav.scrollWidth <= nav.clientWidth) return
+    const actif = nav.querySelector<HTMLElement>('.sidenav-item.active')
+    if (!actif) return
+    nav.scrollLeft = actif.offsetLeft - (nav.clientWidth - actif.offsetWidth) / 2
+  }, [pathname, cleActive, ready])
 
   useEffect(() => {
     let initial = false
@@ -56,7 +72,7 @@ export default function SectionSideNav({ items, title }: { items: SideNavItem[];
   }
 
   return (
-    <nav className={`sidenav${collapsed ? ' sidenav-collapsed' : ''}`} style={{ visibility: ready ? 'visible' : 'hidden' }}>
+    <nav ref={navRef} className={`sidenav${collapsed ? ' sidenav-collapsed' : ''}`} style={{ visibility: ready ? 'visible' : 'hidden' }}>
       <style>{`
         .sidenav { position: fixed; top: 60px; left: 0; bottom: 0; width: 216px; background: #f9fafb; border-right: 1px solid var(--abed-border); padding: 10px; display: flex; flex-direction: column; gap: 2px; overflow-y: auto; transition: width .15s ease; z-index: 150; }
         .sidenav-collapsed { width: 54px; }
