@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { LogIn, LogOut, MapPin, Camera, AlertTriangle, CheckCircle2 } from 'lucide-react'
+import { LogIn, LogOut, MapPin, Camera, AlertTriangle, CheckCircle2, X } from 'lucide-react'
 import { calculerGabaritVisage, chargerModelesVisage } from '@/lib/face-client'
 import BadgeReferencePhotoSetup from './BadgeReferencePhotoSetup'
 
@@ -38,6 +38,12 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
   const [succes, setSucces] = useState<string | null>(null)
   const [justificationTexte, setJustificationTexte] = useState('')
   const [typeAJustifier, setTypeAJustifier] = useState<'entree' | 'sortie' | null>(null)
+  // Fenêtre « déjà badgé » (entrée ou sortie déjà enregistrée aujourd'hui).
+  const [popup, setPopup] = useState<{ titre: string; message: string } | null>(null)
+  // Un seul envoi à la fois : toucher plusieurs fois le bouton créait
+  // plusieurs pointages identiques.
+  const envoiEnCoursRef = useRef(false)
+  const [analyseVisage, setAnalyseVisage] = useState(false)
   const videoRef = useRef<HTMLVideoElement>(null)
   const canvasRef = useRef<HTMLCanvasElement>(null)
   const streamRef = useRef<MediaStream | null>(null)
@@ -58,9 +64,19 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
   // rien n'est encore badgé (y compris un oubli du matin, remarqué le
   // soir), les deux sont possibles — proposer un choix plutôt que de
   // deviner à tort "Entrée" quand c'est en réalité une sortie oubliée.
-  const typeImpose: 'entree' | 'sortie' | null = aDejaEntree ? 'sortie' : aDejaSortie ? 'entree' : null
-  const [typeChoisi, setTypeChoisi] = useState<'entree' | 'sortie'>(() => new Date().getHours() < 13 ? 'entree' : 'sortie')
-  const typeActuel = typeImpose ?? typeChoisi
+  const typeSuggere: 'entree' | 'sortie' | null = aDejaEntree ? 'sortie' : aDejaSortie ? 'entree' : null
+  const [typeChoisi, setTypeChoisi] = useState<'entree' | 'sortie'>(() => typeSuggere ?? (new Date().getHours() < 13 ? 'entree' : 'sortie'))
+  const typeActuel = typeChoisi
+  const pointageReussi = (t: 'entree' | 'sortie') => reussis.find(p => p.type === t)
+
+  function afficherDejaBadge(t: 'entree' | 'sortie', horodatage: string) {
+    setPopup({
+      titre: t === 'entree' ? 'Entrée déjà enregistrée' : 'Sortie déjà enregistrée',
+      message: t === 'entree'
+        ? `Vous êtes déjà entré(e) aujourd'hui à ${fmtHeure(horodatage)}. Une seule entrée est possible par jour.`
+        : `Vous êtes déjà sorti(e) aujourd'hui à ${fmtHeure(horodatage)}. Une seule sortie est possible par jour.`,
+    })
+  }
 
   function arreterCamera() {
     streamRef.current?.getTracks().forEach(t => t.stop())
@@ -68,13 +84,34 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
   }
 
   async function envoyerPointage(descriptor?: number[]) {
-    if (!positionRef.current) return
+    if (!positionRef.current || envoiEnCoursRef.current) return
+    envoiEnCoursRef.current = true
     setEtape('envoi')
-    const res = await fetch('/api/badge/pointer', {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ ...positionRef.current, deviceId: idAppareil(), descriptor, justification: justificationRef.current || undefined, type: typeActuel }),
-    })
-    const json = await res.json()
+    let res: Response, json: any
+    try {
+      res = await fetch('/api/badge/pointer', {
+        method: 'POST', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ ...positionRef.current, deviceId: idAppareil(), descriptor, justification: justificationRef.current || undefined, type: typeActuel }),
+      })
+      json = await res.json().catch(() => ({}))
+    } catch {
+      envoiEnCoursRef.current = false
+      setErreur('Connexion impossible — vérifiez votre réseau et réessayez.'); setEtape('idle')
+      return
+    }
+    envoiEnCoursRef.current = false
+
+    // Déjà badgé (autre onglet, autre appareil, ou double envoi) : fenêtre
+    // d'information, et la journée affichée est mise à jour.
+    if (res.status === 409 && (json.deja === 'entree' || json.deja === 'sortie')) {
+      arreterCamera()
+      const deja = json.deja as 'entree' | 'sortie'
+      if (!pointageReussi(deja)) setHistorique(h => [...h, { id: `deja-${deja}`, type: deja, statut: 'reussi', horodatage: json.heure }])
+      afficherDejaBadge(deja, json.heure)
+      justificationRef.current = ''; setJustificationTexte(''); setTypeAJustifier(null)
+      setEtape('idle')
+      return
+    }
 
     if (res.ok && json.needsJustification) {
       setTypeAJustifier(json.type)
@@ -99,7 +136,8 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
     if (!res.ok) { setErreur(json.error ?? 'Échec du badgeage.'); setEtape('idle'); return }
 
     setSucces(`${json.pointage.type === 'entree' ? 'Entrée' : 'Sortie'} enregistrée à ${fmtHeure(json.pointage.horodatage)}.`)
-    setHistorique(h => [...h, json.pointage])
+    setHistorique(h => [...h, { ...json.pointage, statut: 'reussi' }])
+    if (json.pointage.type === 'entree') setTypeChoisi('sortie')
     justificationRef.current = ''
     setJustificationTexte('')
     setTypeAJustifier(null)
@@ -116,6 +154,8 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
 
   function demarrer() {
     setErreur(null); setSucces(null)
+    const deja = pointageReussi(typeActuel)
+    if (deja) { afficherDejaBadge(typeActuel, deja.horodatage); return }
     setEtape('localisation')
     if (!navigator.geolocation) { setErreur('La géolocalisation n\'est pas disponible sur cet appareil.'); setEtape('idle'); return }
     navigator.geolocation.getCurrentPosition(
@@ -130,13 +170,18 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
 
   async function capturerEtVerifier() {
     const video = videoRef.current, canvas = canvasRef.current
-    if (!video || !canvas) return
-    canvas.width = video.videoWidth
-    canvas.height = video.videoHeight
-    canvas.getContext('2d')!.drawImage(video, 0, 0)
-    const descriptor = await calculerGabaritVisage(canvas)
-    if (!descriptor) { setErreur('Aucun visage net détecté — réessayez avec un meilleur éclairage.'); return }
-    envoyerPointage(descriptor)
+    if (!video || !canvas || analyseVisage) return
+    setAnalyseVisage(true)
+    try {
+      canvas.width = video.videoWidth
+      canvas.height = video.videoHeight
+      canvas.getContext('2d')!.drawImage(video, 0, 0)
+      const descriptor = await calculerGabaritVisage(canvas)
+      if (!descriptor) { setErreur('Aucun visage net détecté — réessayez avec un meilleur éclairage.'); return }
+      await envoyerPointage(descriptor)
+    } finally {
+      setAnalyseVisage(false)
+    }
   }
 
   if (!referenceConfiguree) {
@@ -172,7 +217,7 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
             maxLength={500}
             style={{ width: '100%', padding: '9px 12px', borderRadius: 8, border: '1px solid var(--abed-border)', fontSize: 13, boxSizing: 'border-box', marginBottom: 12, fontFamily: 'inherit', resize: 'vertical' }}
           />
-          <button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={confirmerJustification}>
+          <button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={confirmerJustification} disabled={envoiEnCoursRef.current}>
             Confirmer le badgeage
           </button>
         </div>
@@ -183,8 +228,8 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
             <video ref={videoRef} autoPlay playsInline muted style={{ width: '100%', height: '100%', objectFit: 'cover', transform: 'scaleX(-1)' }} />
             <canvas ref={canvasRef} style={{ display: 'none' }} />
           </div>
-          <button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={capturerEtVerifier}>
-            <Camera size={16} /> Vérifier mon identité
+          <button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={capturerEtVerifier} disabled={analyseVisage}>
+            <Camera size={16} /> {analyseVisage ? 'Vérification en cours…' : 'Vérifier mon identité'}
           </button>
         </div>
       ) : journeeComplete ? (
@@ -197,28 +242,29 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
         </div>
       ) : (
         <div className="card" style={{ textAlign: 'center' }}>
-          <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: typeImpose ? 20 : 12 }}>
+          <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: 12 }}>
             <MapPin size={13} style={{ verticalAlign: -2 }} /> Votre position doit être à proximité immédiate du bureau.
           </p>
-          {!typeImpose && (
-            <div style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'center' }}>
-              {(['entree', 'sortie'] as const).map(t => (
+          <div style={{ display: 'flex', gap: 8, marginBottom: 16, justifyContent: 'center' }}>
+            {(['entree', 'sortie'] as const).map(t => {
+              const fait = pointageReussi(t)
+              return (
                 <button
                   key={t}
-                  onClick={() => setTypeChoisi(t)}
+                  onClick={() => fait ? afficherDejaBadge(t, fait.horodatage) : setTypeChoisi(t)}
                   disabled={etape !== 'idle'}
                   style={{
                     flex: 1, maxWidth: 160, padding: '9px 0', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer',
-                    border: `1.5px solid ${typeChoisi === t ? 'var(--abed-green)' : 'var(--abed-border)'}`,
-                    background: typeChoisi === t ? 'var(--abed-green)' : 'white',
-                    color: typeChoisi === t ? 'white' : '#6b7280',
+                    border: `1.5px solid ${typeChoisi === t && !fait ? 'var(--abed-green)' : 'var(--abed-border)'}`,
+                    background: fait ? '#f3f4f6' : typeChoisi === t ? 'var(--abed-green)' : 'white',
+                    color: fait ? '#9ca3af' : typeChoisi === t ? 'white' : '#6b7280',
                   }}
                 >
-                  {t === 'entree' ? 'Entrée' : 'Sortie'}
+                  {t === 'entree' ? 'Entrée' : 'Sortie'}{fait ? ` ✓ ${fmtHeure(fait.horodatage)}` : ''}
                 </button>
-              ))}
-            </div>
-          )}
+              )
+            })}
+          </div>
           <button
             className="btn"
             style={{ width: '100%', justifyContent: 'center', padding: '16px 0', fontSize: 16, background: typeActuel === 'entree' ? 'var(--abed-green)' : '#b45309' }}
@@ -229,6 +275,25 @@ export default function BadgePointageClient({ aReferencePhoto, pointagesDuJour }
             {etape === 'idle' ? `Badger — ${typeActuel === 'entree' ? 'Entrée' : 'Sortie'}`
               : etape === 'localisation' ? 'Localisation en cours…' : 'Enregistrement…'}
           </button>
+        </div>
+      )}
+
+      {popup && (
+        <div role="dialog" aria-modal="true" onClick={() => setPopup(null)}
+          style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+          <div onClick={e => e.stopPropagation()}
+            style={{ background: 'white', borderRadius: 16, padding: '26px 22px 20px', width: '100%', maxWidth: 380, textAlign: 'center', position: 'relative', boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>
+            <button onClick={() => setPopup(null)} aria-label="Fermer"
+              style={{ position: 'absolute', top: 10, right: 10, background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af' }}>
+              <X size={18} />
+            </button>
+            <div style={{ width: 52, height: 52, borderRadius: '50%', background: '#fef3c7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+              <AlertTriangle size={26} color="#b45309" />
+            </div>
+            <h3 style={{ margin: '0 0 8px', fontSize: 17, color: '#111827' }}>{popup.titre}</h3>
+            <p style={{ margin: '0 0 18px', fontSize: 14, color: '#4b5563', lineHeight: 1.5 }}>{popup.message}</p>
+            <button className="btn" style={{ width: '100%', justifyContent: 'center' }} onClick={() => setPopup(null)}>J&apos;ai compris</button>
+          </div>
         </div>
       )}
 

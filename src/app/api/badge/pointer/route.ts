@@ -9,6 +9,10 @@ const UUID_RE = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/
 const HEURE_LIMITE_ENTREE = 9 * 60 // 9h00 — au-delà, une entrée doit être justifiée
 const HEURE_LIMITE_SORTIE = 17 * 60 // 17h00 — avant, une sortie doit être justifiée
 
+function heureBenin(iso: string) {
+  return new Date(iso).toLocaleTimeString('fr-FR', { hour: '2-digit', minute: '2-digit', timeZone: 'Africa/Porto-Novo' })
+}
+
 export async function POST(req: NextRequest) {
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
@@ -41,12 +45,26 @@ export async function POST(req: NextRequest) {
   // rien si sa journée est déjà complète.
   const debutJourVerif = debutJourLocal()
   const { data: pointagesDuJour } = await admin.from('badge_pointages')
-    .select('type').eq('profile_id', user.id).eq('statut', 'reussi')
+    .select('type, horodatage').eq('profile_id', user.id).eq('statut', 'reussi')
     .gte('horodatage', debutJourVerif.toISOString())
-  const aDejaBadgeEntree = (pointagesDuJour ?? []).some(p => p.type === 'entree')
-  const aDejaBadgeSortie = (pointagesDuJour ?? []).some(p => p.type === 'sortie')
-  if (aDejaBadgeEntree && aDejaBadgeSortie) {
-    return NextResponse.json({ error: 'Vous avez déjà badgé votre entrée et votre sortie aujourd\'hui.' }, { status: 400 })
+  const entreeDuJour = (pointagesDuJour ?? []).find(p => p.type === 'entree')
+  const sortieDuJour = (pointagesDuJour ?? []).find(p => p.type === 'sortie')
+  const aDejaBadgeEntree = !!entreeDuJour
+  const aDejaBadgeSortie = !!sortieDuJour
+
+  // Entrée ou sortie déjà badgée aujourd'hui : refus explicite (le client
+  // l'affiche dans une fenêtre). Auparavant, une 2e « entrée » demandée
+  // était silencieusement transformée en sortie.
+  const refusDejaBadge = (t: 'entree' | 'sortie', horodatage: string) => NextResponse.json({
+    deja: t, heure: horodatage,
+    error: t === 'entree'
+      ? `Vous avez déjà badgé votre entrée aujourd'hui à ${heureBenin(horodatage)}. Une seule entrée est possible par jour.`
+      : `Vous avez déjà badgé votre sortie aujourd'hui à ${heureBenin(horodatage)}. Une seule sortie est possible par jour.`,
+  }, { status: 409 })
+  if (typeDemande === 'entree' && entreeDuJour) return refusDejaBadge('entree', entreeDuJour.horodatage)
+  if (typeDemande === 'sortie' && sortieDuJour) return refusDejaBadge('sortie', sortieDuJour.horodatage)
+  if (entreeDuJour && sortieDuJour) {
+    return NextResponse.json({ deja: 'journee', error: 'Vous avez déjà badgé votre entrée et votre sortie aujourd\'hui.' }, { status: 409 })
   }
 
   // Référentiel du bureau — configurable par un admin, jamais codé en dur
@@ -130,7 +148,17 @@ export async function POST(req: NextRequest) {
   const { data: inserted, error: insErr } = await admin.from('badge_pointages')
     .insert({ ...basePointage, statut: 'reussi', verification_faciale_effectuee: !appareilReconnu })
     .select('id, type, horodatage').single()
-  if (insErr) return NextResponse.json({ error: insErr.message }, { status: 400 })
+  if (insErr) {
+    // Index unique badge_pointages_un_reussi_par_jour : une autre requête
+    // (bouton touché plusieurs fois, 2e onglet...) a badgé entre-temps.
+    if (insErr.code === '23505') {
+      const { data: existant } = await admin.from('badge_pointages')
+        .select('horodatage').eq('profile_id', user.id).eq('type', type).eq('statut', 'reussi')
+        .gte('horodatage', debutJourVerif.toISOString()).maybeSingle()
+      return refusDejaBadge(type, existant?.horodatage ?? new Date().toISOString())
+    }
+    return NextResponse.json({ error: insErr.message }, { status: 400 })
+  }
 
   // Entrée tardive après que le cron du soir ait déjà marqué la journée
   // "non_badge" (cas rare mais possible) — le marqueur automatique n'a plus

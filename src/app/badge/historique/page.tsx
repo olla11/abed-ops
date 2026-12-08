@@ -9,6 +9,10 @@ import { getEffectiveRole, getRolePreview } from '@/lib/role-preview'
 import { getImpersonationInfo } from '@/lib/impersonation'
 import { estRH, estAAF, estBD } from '@/lib/roles'
 import BadgeHistoriqueTable from './BadgeHistoriqueTable'
+import BadgeSuiviClient from './BadgeSuiviClient'
+import { createAdminClient } from '@/lib/supabase-server'
+import { dateLocaleISO } from '@/lib/badge-jours'
+import { suiviDuJour, pointMensuel, type PersonneBadge, type PointageReussi, type Conge } from '@/lib/badge-rapport'
 
 // Qui a accès à la section RH (voir rh/layout.tsx) garde sa barre latérale
 // RH ici aussi — sinon, venant du menu RH, cliquer "Historique badgeage"
@@ -23,7 +27,11 @@ const ROLES_AVEC_RHNAV = ['rh', 'caf', 'admin', 'superadmin']
 // historique du jour sur /badge).
 const ROLES_AUTORISES = ['manager', 'rh', 'caf', 'admin', 'superadmin']
 
-export default async function BadgeHistoriquePage() {
+const ROLES_VUE_GLOBALE = ['rh', 'caf', 'admin', 'superadmin']
+
+export default async function BadgeHistoriquePage({ searchParams }: { searchParams: Promise<{ onglet?: string; mois?: string }> }) {
+  const sp = await searchParams
+  const onglet = sp.onglet === 'mois' || sp.onglet === 'tous' ? sp.onglet : 'jour'
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -38,22 +46,81 @@ export default async function BadgeHistoriquePage() {
   const previewRole = await getRolePreview()
   const impersonation = await getImpersonationInfo()
 
-  const { data: pointages, error } = await supabase
-    .from('badge_pointages')
-    .select('id, type, statut, horodatage, distance_bureau_m, verification_faciale_effectuee, justification, profile:profiles!badge_pointages_profile_id_fkey(nom, prenoms)')
-    .order('horodatage', { ascending: false })
-    .limit(500)
-  if (error) console.error('[badge/historique] échec lecture badge_pointages:', error)
+  // Portée : tout le personnel badgé pour RH/CAF/admin, l'équipe directe
+  // pour un manager (même règle que les policies RLS de badge_pointages).
+  const vueGlobale = ROLES_VUE_GLOBALE.includes(role)
+  const admin = createAdminClient()
+  const aujourdhui = dateLocaleISO()
+
+  let pointages: any[] = []
+  let suiviJour = null
+  let suiviMois = null
+  let moisChoisi = aujourdhui.slice(0, 7)
+
+  if (onglet === 'tous') {
+    const { data, error } = await supabase
+      .from('badge_pointages')
+      .select('id, type, statut, horodatage, distance_bureau_m, verification_faciale_effectuee, justification, profile:profiles!badge_pointages_profile_id_fkey(nom, prenoms)')
+      .neq('statut', 'doublon')
+      .order('horodatage', { ascending: false })
+      .limit(500)
+    if (error) console.error('[badge/historique] échec lecture badge_pointages:', error)
+    pointages = data ?? []
+  } else {
+    // Personnel dont le badgeage est activé (jours de badge définis par RH).
+    let q = admin.from('profiles')
+      .select('id, nom, prenoms, fonction, badge_jours_semaine')
+      .eq('badge_actif', true).eq('archived', false).is('registration_status', null)
+      .order('prenoms')
+    if (!vueGlobale) q = q.eq('manager_id', user.id)
+    const { data: personnes } = await q
+    const liste = (personnes ?? []) as PersonneBadge[]
+    const ids = liste.map(p => p.id)
+
+    let debut: string, fin: string
+    if (onglet === 'mois') {
+      if (/^\d{4}-(0[1-9]|1[0-2])$/.test(sp.mois ?? '') && (sp.mois as string) <= aujourdhui.slice(0, 7)) moisChoisi = sp.mois as string
+      const [a, m] = moisChoisi.split('-').map(Number)
+      debut = `${moisChoisi}-01`
+      fin = new Date(Date.UTC(a, m, 0)).toISOString().slice(0, 10)
+    } else {
+      debut = fin = aujourdhui
+    }
+    // Bornes en UTC d'une journée locale Bénin (UTC+1) : minuit local = 23h UTC la veille.
+    const debutUtc = new Date(Date.parse(debut + 'T00:00:00Z') - 3600000).toISOString()
+    const finUtc = new Date(Date.parse(fin + 'T00:00:00Z') + 86400000 - 3600000).toISOString()
+
+    const [{ data: pts }, { data: cg }] = ids.length ? await Promise.all([
+      admin.from('badge_pointages').select('profile_id, type, horodatage, justification')
+        .in('profile_id', ids).eq('statut', 'reussi')
+        .gte('horodatage', debutUtc).lt('horodatage', finUtc).order('horodatage'),
+      admin.from('conges').select('profile_id, date_debut, date_fin')
+        .in('profile_id', ids).eq('statut', 'approuve').lte('date_debut', fin).gte('date_fin', debut),
+    ]) : [{ data: [] }, { data: [] }]
+
+    if (onglet === 'mois') {
+      const [a, m] = moisChoisi.split('-').map(Number)
+      suiviMois = pointMensuel(liste, (pts ?? []) as PointageReussi[], (cg ?? []) as Conge[], a, m, aujourdhui)
+    } else {
+      suiviJour = suiviDuJour(liste, (pts ?? []) as PointageReussi[], (cg ?? []) as Conge[], aujourdhui)
+    }
+  }
 
   const contenu = (
     <>
-      <h2 style={{ color: 'var(--abed-green)', marginBottom: 6 }}>Historique de badgeage</h2>
-      <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: 24 }}>
-        {['rh', 'caf', 'admin', 'superadmin'].includes(role)
-          ? 'Pointages entrée/sortie de tous les employés (500 derniers).'
-          : 'Pointages entrée/sortie de votre équipe (500 derniers).'}
+      <h2 style={{ color: 'var(--abed-green)', marginBottom: 6 }}>Suivi du badgeage</h2>
+      <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: 18 }}>
+        {vueGlobale ? 'Tout le personnel dont le badgeage est activé.' : 'Les membres de votre équipe dont le badgeage est activé.'}
       </p>
-      <BadgeHistoriqueTable pointages={(pointages ?? []) as any[]} />
+      <BadgeSuiviClient onglet={onglet} aujourdhui={aujourdhui} mois={moisChoisi} suiviJour={suiviJour} suiviMois={suiviMois} />
+      {onglet === 'tous' && (
+        <>
+          <p style={{ fontSize: 12.5, color: 'var(--abed-muted)', margin: '0 0 12px' }}>
+            {vueGlobale ? 'Pointages entrée/sortie de tous les employés (500 derniers), tentatives échouées comprises.' : 'Pointages entrée/sortie de votre équipe (500 derniers).'}
+          </p>
+          <BadgeHistoriqueTable pointages={pointages} />
+        </>
+      )}
     </>
   )
 

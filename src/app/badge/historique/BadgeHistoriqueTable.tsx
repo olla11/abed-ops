@@ -3,7 +3,7 @@
 type Pointage = {
   id: string
   type: 'entree' | 'sortie'
-  statut: 'reussi' | 'hors_perimetre' | 'echec_facial' | 'non_badge'
+  statut: 'reussi' | 'hors_perimetre' | 'echec_facial' | 'non_badge' | 'doublon'
   horodatage: string
   distance_bureau_m: number
   verification_faciale_effectuee: boolean
@@ -16,6 +16,7 @@ const STATUT_LABELS: Record<Pointage['statut'], { label: string; color: string; 
   hors_perimetre: { label: 'Hors périmètre', color: '#991b1b', bg: '#fee2e2' },
   echec_facial: { label: 'Échec facial', color: '#991b1b', bg: '#fee2e2' },
   non_badge: { label: 'Non badgé', color: '#92400e', bg: '#fef3c7' },
+  doublon: { label: 'Doublon (ignoré)', color: '#6b7280', bg: '#f3f4f6' },
 }
 
 export default function BadgeHistoriqueTable({ pointages }: { pointages: Pointage[] }) {
