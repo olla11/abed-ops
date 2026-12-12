@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useState } from 'react'
-import { Plus, Trash2, Paperclip, Upload, FileText, Download } from 'lucide-react'
+import { Plus, Trash2, Paperclip, Upload, FileText, Download, Pencil, X } from 'lucide-react'
 import { EXECUTION_STATUT_LABELS } from '@/lib/tdr'
 import type { Tdr } from './TdrDetailClient'
 
@@ -91,43 +91,136 @@ export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onC
   const [fichier, setFichier] = useState<File | null>(null)
   const [uploading, setUploading] = useState(false)
   const [erreurFacture, setErreurFacture] = useState('')
+  // Modification d'une facture existante (même formulaire, affiché sous la
+  // ligne concernée) : id en cours d'édition, justificatif actuel, et
+  // demande de retrait du justificatif sans en mettre un autre.
+  const [editionId, setEditionId] = useState<string | null>(null)
+  const [justificatifActuel, setJustificatifActuel] = useState<string | null>(null)
+  const [retirerJustificatif, setRetirerJustificatif] = useState(false)
 
-  async function ajouterFacture() {
+  function viderFormulaire() {
+    setDescription(''); setMontant(''); setDateFacture(''); setFichier(null)
+    setErreurFacture(''); setJustificatifActuel(null); setRetirerJustificatif(false)
+  }
+  function ouvrirAjout() {
+    setEditionId(null); viderFormulaire(); setShowAjouterFacture(v => !v)
+  }
+  function ouvrirEdition(f: Facture) {
+    setShowAjouterFacture(false); viderFormulaire()
+    setEditionId(f.id)
+    setDescription(f.description); setMontant(String(f.montant)); setDateFacture(f.date_facture?.slice(0, 10) ?? '')
+    setJustificatifActuel(f.fichier_url)
+  }
+  function fermerFormulaire() {
+    setShowAjouterFacture(false); setEditionId(null); viderFormulaire()
+  }
+  async function recharger() {
+    const r = await fetch(`/api/tdrs/${tdr.id}/factures`)
+    if (r.ok) { const j = await r.json(); setFactures(j.data ?? []) }
+    await onChange()
+  }
+
+  async function enregistrerFacture() {
     if (!description.trim()) { setErreurFacture('Description requise.'); return }
     if (!montant || +montant <= 0) { setErreurFacture('Montant invalide.'); return }
     setUploading(true); setErreurFacture('')
 
-    let fichier_url: string | null = null
+    let nouveauFichier: string | null = null
     if (fichier) {
       const fd = new FormData()
       fd.append('file', fichier)
       fd.append('slot', 'tdr_facture')
       const up = await fetch('/api/timesheets/upload', { method: 'POST', body: fd })
-      if (up.ok) { const j = await up.json(); fichier_url = j.path } else { setUploading(false); setErreurFacture('Échec du téléversement du justificatif.'); return }
+      if (up.ok) { const j = await up.json(); nouveauFichier = j.path } else { setUploading(false); setErreurFacture('Échec du téléversement du justificatif.'); return }
     }
 
-    const res = await fetch(`/api/tdrs/${tdr.id}/factures`, {
-      method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ description: description.trim(), montant: +montant, date_facture: dateFacture || null, fichier_url }),
-    })
+    const champs = { description: description.trim(), montant: +montant, date_facture: dateFacture || null }
+    const res = editionId
+      ? await fetch(`/api/tdrs/${tdr.id}/factures/${editionId}`, {
+          method: 'PATCH', headers: { 'Content-Type': 'application/json' },
+          // fichier_url absent = justificatif inchangé
+          body: JSON.stringify({ ...champs, ...(nouveauFichier ? { fichier_url: nouveauFichier } : retirerJustificatif ? { fichier_url: null } : {}) }),
+        })
+      : await fetch(`/api/tdrs/${tdr.id}/factures`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ ...champs, fichier_url: nouveauFichier }),
+        })
     setUploading(false)
     if (res.ok) {
-      setShowAjouterFacture(false); setDescription(''); setMontant(''); setDateFacture(''); setFichier(null)
-      const r = await fetch(`/api/tdrs/${tdr.id}/factures`)
-      if (r.ok) { const j = await r.json(); setFactures(j.data ?? []) }
-      await onChange()
+      fermerFormulaire()
+      await recharger()
     } else {
       const j = await res.json().catch(() => ({})); setErreurFacture(j.error ?? 'Erreur')
     }
   }
 
-  async function supprimerFacture(id: string) {
-    if (!window.confirm('Supprimer cette facture ?')) return
-    const res = await fetch(`/api/tdrs/${tdr.id}/factures/${id}`, { method: 'DELETE' })
+  async function supprimerFacture(f: Facture) {
+    const avecFichier = f.fichier_url ? ' et son justificatif' : ''
+    if (!window.confirm(`Supprimer cette facture${avecFichier} (« ${f.description} », ${fmtMontant(f.montant)}) ? Cette action est définitive.`)) return
+    const res = await fetch(`/api/tdrs/${tdr.id}/factures/${f.id}`, { method: 'DELETE' })
     if (res.ok) {
-      setFactures(fs => fs.filter(f => f.id !== id))
+      if (editionId === f.id) fermerFormulaire()
+      setFactures(fs => fs.filter(x => x.id !== f.id))
       await onChange()
+    } else {
+      const j = await res.json().catch(() => ({})); window.alert(j.error ?? 'Suppression impossible.')
     }
+  }
+
+  // Formulaire commun ajout / modification d'une facture.
+  function formulaireFacture(titre: string) {
+    return (
+      <div style={{ background: editionId ? '#eff6ff' : '#f9fafb', border: editionId ? '1px solid #bfdbfe' : 'none', borderRadius: 10, padding: 14, marginBottom: 12 }}>
+        <style>{'@media (max-width: 768px) { .facture-champs { grid-template-columns: minmax(0, 1fr) !important; } }'}</style>
+        <div style={{ fontSize: 12.5, fontWeight: 700, color: '#111827', marginBottom: 10 }}>{titre}</div>
+        <div className="facture-champs" style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10, marginBottom: 10 }}>
+          <div>
+            <label style={labelStyle}>Description *</label>
+            <input style={inputStyle} value={description} onChange={e => setDescription(e.target.value)} />
+          </div>
+          <div>
+            <label style={labelStyle}>Montant (FCFA) *</label>
+            <input type="number" style={inputStyle} value={montant} onChange={e => setMontant(e.target.value)} />
+          </div>
+          <div>
+            <label style={labelStyle}>Date facture</label>
+            <input type="date" style={inputStyle} value={dateFacture} onChange={e => setDateFacture(e.target.value)} />
+          </div>
+        </div>
+        {editionId && justificatifActuel && !fichier && (
+          <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', fontSize: 12, marginBottom: 8 }}>
+            {retirerJustificatif ? (
+              <>
+                <span style={{ color: '#991b1b' }}>Le justificatif actuel sera supprimé à l&apos;enregistrement.</span>
+                <button type="button" onClick={() => setRetirerJustificatif(false)} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: 0 }}>Annuler</button>
+              </>
+            ) : (
+              <>
+                <span style={{ color: '#374151' }}>Justificatif actuel :</span>
+                <button type="button" onClick={() => voirJustificatif(justificatifActuel)} style={{ background: 'none', border: 'none', color: 'var(--abed-green)', cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: 0 }}>Voir</button>
+                <button type="button" onClick={() => setRetirerJustificatif(true)} style={{ display: 'inline-flex', alignItems: 'center', gap: 3, background: 'none', border: 'none', color: '#dc2626', cursor: 'pointer', fontSize: 12, fontWeight: 600, padding: 0 }}><X size={12} /> Retirer</button>
+              </>
+            )}
+          </div>
+        )}
+        <div style={{ marginBottom: 10 }}>
+          <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
+            <Paperclip size={13} /> {fichier ? fichier.name : editionId && justificatifActuel ? 'Remplacer le justificatif (optionnel)' : 'Joindre un justificatif (optionnel)'}
+            <input type="file" style={{ display: 'none' }} onChange={e => { setFichier(e.target.files?.[0] ?? null); setRetirerJustificatif(false) }} />
+          </label>
+          {editionId && justificatifActuel && fichier && (
+            <div style={{ fontSize: 11.5, color: '#6b7280', marginTop: 2 }}>L&apos;ancien justificatif sera remplacé et supprimé.</div>
+          )}
+        </div>
+        {erreurFacture && <div style={{ color: '#c0392b', fontSize: 12, marginBottom: 10 }}>{erreurFacture}</div>}
+        <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
+          <button onClick={fermerFormulaire} style={{ padding: '7px 14px', borderRadius: 8, background: 'white', border: '1px solid var(--abed-border)', fontSize: 12, cursor: 'pointer' }}>Annuler</button>
+          <button onClick={enregistrerFacture} disabled={uploading} style={{ padding: '7px 14px', borderRadius: 8, background: 'var(--abed-green)', color: 'white', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
+            {uploading ? 'Envoi…' : editionId ? 'Enregistrer' : 'Ajouter'}
+          </button>
+        </div>
+      </div>
+    )
   }
 
   async function voirJustificatif(path: string) {
@@ -326,50 +419,22 @@ export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onC
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 10 }}>
           <h4 style={{ fontSize: 13, margin: 0 }}>Factures enregistrées</h4>
           {peutModifierFactures && (
-            <button onClick={() => setShowAjouterFacture(v => !v)}
+            <button onClick={ouvrirAjout}
               style={{ display: 'flex', alignItems: 'center', gap: 4, padding: '6px 12px', borderRadius: 8, fontSize: 12, fontWeight: 700, background: 'var(--abed-green)', color: 'white', border: 'none', cursor: 'pointer' }}>
               <Plus size={14} /> Ajouter une facture
             </button>
           )}
         </div>
 
-        {showAjouterFacture && (
-          <div style={{ background: '#f9fafb', borderRadius: 10, padding: 14, marginBottom: 12 }}>
-            <div style={{ display: 'grid', gridTemplateColumns: '2fr 1fr 1fr', gap: 10, marginBottom: 10 }}>
-              <div>
-                <label style={labelStyle}>Description *</label>
-                <input style={inputStyle} value={description} onChange={e => setDescription(e.target.value)} />
-              </div>
-              <div>
-                <label style={labelStyle}>Montant (FCFA) *</label>
-                <input type="number" style={inputStyle} value={montant} onChange={e => setMontant(e.target.value)} />
-              </div>
-              <div>
-                <label style={labelStyle}>Date facture</label>
-                <input type="date" style={inputStyle} value={dateFacture} onChange={e => setDateFacture(e.target.value)} />
-              </div>
-            </div>
-            <div style={{ marginBottom: 10 }}>
-              <label style={{ ...labelStyle, display: 'flex', alignItems: 'center', gap: 6, cursor: 'pointer' }}>
-                <Paperclip size={13} /> {fichier ? fichier.name : 'Joindre un justificatif (optionnel)'}
-                <input type="file" style={{ display: 'none' }} onChange={e => setFichier(e.target.files?.[0] ?? null)} />
-              </label>
-            </div>
-            {erreurFacture && <div style={{ color: '#c0392b', fontSize: 12, marginBottom: 10 }}>{erreurFacture}</div>}
-            <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end' }}>
-              <button onClick={() => setShowAjouterFacture(false)} style={{ padding: '7px 14px', borderRadius: 8, background: 'white', border: '1px solid var(--abed-border)', fontSize: 12, cursor: 'pointer' }}>Annuler</button>
-              <button onClick={ajouterFacture} disabled={uploading} style={{ padding: '7px 14px', borderRadius: 8, background: 'var(--abed-green)', color: 'white', border: 'none', fontSize: 12, fontWeight: 700, cursor: 'pointer' }}>
-                {uploading ? 'Envoi…' : 'Ajouter'}
-              </button>
-            </div>
-          </div>
-        )}
+        {showAjouterFacture && !editionId && formulaireFacture('Nouvelle facture')}
 
         {!loadingFactures && factures.length === 0 && <p style={{ fontSize: 12.5, color: 'var(--abed-muted)' }}>Aucune facture enregistrée.</p>}
-        {factures.map(f => (
-          <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
-            <div>
-              <div style={{ fontWeight: 600 }}>{f.description}</div>
+        {factures.map(f => editionId === f.id ? (
+          <div key={f.id} style={{ marginTop: 8 }}>{formulaireFacture('Modifier la facture')}</div>
+        ) : (
+          <div key={f.id} style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '8px 0', borderBottom: '1px solid #f3f4f6', fontSize: 13 }}>
+            <div style={{ minWidth: 0, flex: '1 1 200px' }}>
+              <div style={{ fontWeight: 600, overflowWrap: 'anywhere' }}>{f.description}</div>
               <div style={{ fontSize: 11, color: 'var(--abed-muted)' }}>
                 {f.date_facture ? new Date(f.date_facture).toLocaleDateString('fr-FR') : ''}
                 {f.enregistre_par ? ` · saisie par ${f.enregistre_par.prenoms} ${f.enregistre_par.nom}` : ''}
@@ -383,7 +448,12 @@ export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onC
                 </button>
               )}
               {peutModifierFactures && (
-                <button onClick={() => supprimerFacture(f.id)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', display: 'flex' }}>
+                <button onClick={() => ouvrirEdition(f)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#2563eb', display: 'flex' }} title="Modifier la facture">
+                  <Pencil size={14} />
+                </button>
+              )}
+              {peutModifierFactures && (
+                <button onClick={() => supprimerFacture(f)} style={{ background: 'none', border: 'none', cursor: 'pointer', color: '#9ca3af', display: 'flex' }} title="Supprimer la facture et son justificatif">
                   <Trash2 size={14} />
                 </button>
               )}
