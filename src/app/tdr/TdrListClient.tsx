@@ -1,5 +1,5 @@
 'use client'
-import { useState, useMemo } from 'react'
+import { useState, useMemo, useEffect } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { FileText, Plus, Search, CheckCircle2, BarChart3, PenTool, Layers, Archive } from 'lucide-react'
@@ -36,14 +36,40 @@ function estMonTour(tdr: TdrLite, myId: string): boolean {
   return tdr.signataires.some(s => s.role === roleAttendu && s.profile_id === myId)
 }
 
-export default function TdrListClient({ tdrs, myId, myRole }: { tdrs: TdrLite[]; myId: string; myRole: string }) {
+type Onglet = 'mes' | 'signer' | 'actifs' | 'archives'
+const ONGLETS: Onglet[] = ['mes', 'signer', 'actifs', 'archives']
+// Dernier onglet ouvert, pour y revenir après avoir consulté un TdR (lien
+// « ← Tous les TdR », bouton retour du navigateur ou onglet TdR du menu) —
+// auparavant on retombait toujours sur « Mes TdR ».
+const CLE_ONGLET = 'abed_tdr_onglet'
+
+export default function TdrListClient({ tdrs, myId, myRole, ongletInitial }: { tdrs: TdrLite[]; myId: string; myRole: string; ongletInitial?: string }) {
   const accesSuiviFinancier = ['aaf', 'caf', 'de', 'admin', 'superadmin'].includes(myRole)
   const router = useRouter()
-  const [tab, setTab] = useState<'mes' | 'signer' | 'actifs' | 'archives'>('mes')
+  const ongletUrl = ONGLETS.includes(ongletInitial as Onglet) ? ongletInitial as Onglet : null
+  const [tab, setTab] = useState<Onglet>(ongletUrl ?? 'mes')
   const [search, setSearch] = useState('')
   const [page, setPage] = useState(1)
 
-  function changeTab(t: typeof tab) { setTab(t); setPage(1) }
+  useEffect(() => {
+    if (ongletUrl) { try { sessionStorage.setItem(CLE_ONGLET, ongletUrl) } catch { /* ignore */ } return }
+    try {
+      const memorise = sessionStorage.getItem(CLE_ONGLET) as Onglet | null
+      if (memorise && ONGLETS.includes(memorise) && memorise !== 'mes') {
+        setTab(memorise)
+        router.replace(`/tdr?onglet=${memorise}`, { scroll: false })
+      }
+    } catch { /* stockage indisponible : on reste sur « Mes TdR » */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [])
+
+  function changeTab(t: Onglet) {
+    setTab(t); setPage(1)
+    try { sessionStorage.setItem(CLE_ONGLET, t) } catch { /* ignore */ }
+    // L'onglet est aussi mis dans l'adresse : le bouton retour du navigateur
+    // ramène ainsi au bon onglet.
+    router.replace(t === 'mes' ? '/tdr' : `/tdr?onglet=${t}`, { scroll: false })
+  }
   function changeSearch(v: string) { setSearch(v); setPage(1) }
 
   const mesTdrs = tdrs.filter(t => t.initiateur_id === myId || t.collaborateurs.some(c => c.profile_id === myId))

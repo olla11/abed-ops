@@ -26,7 +26,8 @@ export type TdrLite = {
   collaborateurs: { profile_id: string }[]
 }
 
-export default async function TdrPage() {
+export default async function TdrPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+  const { onglet } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -86,7 +87,7 @@ export default async function TdrPage() {
       />
       {previewRole && <RolePreviewBanner previewRole={previewRole} />}
       {impersonation && <ImpersonationBanner adminNom={impersonation.adminNom} adminPrenoms={impersonation.adminPrenoms} targetNom={impersonation.targetNom} targetPrenoms={impersonation.targetPrenoms} targetRole={impersonation.targetRole} />}
-      <TdrListClient tdrs={(tdrs ?? []) as any as TdrLite[]} myId={user.id} myRole={role} />
+      <TdrListClient tdrs={(tdrs ?? []) as any as TdrLite[]} myId={user.id} myRole={role} ongletInitial={onglet} />
     </>
   )
 }
