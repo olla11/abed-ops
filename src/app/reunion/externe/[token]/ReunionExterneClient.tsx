@@ -19,6 +19,10 @@ export default function ReunionExterneClient({ token }: { token: string }) {
   const [envoi, setEnvoi] = useState(false)
   const [acces, setAcces] = useState<AccesSalle | null>(null)
   const [termine, setTermine] = useState(false)
+  // Nom et email retenus sur cet appareil pour cette réunion : au retour,
+  // l'invité entre directement, sans ressaisir ses informations.
+  const cle = `abedmeet_${token}`
+  const [reconnexion, setReconnexion] = useState<string | null>(null)
 
   useEffect(() => {
     fetch(`/api/reunions/externe/${token}`).then(async r => {
@@ -27,13 +31,28 @@ export default function ReunionExterneClient({ token }: { token: string }) {
     }).catch(() => setIntrouvable(true))
   }, [token])
 
-  async function rejoindre() {
+  async function rejoindre(n = nom, e = email) {
     setErreur(''); setEnvoi(true)
-    const r = await fetch(`/api/reunions/externe/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom, email }) })
+    const r = await fetch(`/api/reunions/externe/${token}`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ nom: n, email: e }) })
     const j = await r.json().catch(() => ({}))
     setEnvoi(false)
-    if (!r.ok) { setErreur(j.error ?? 'Accès impossible.'); return }
+    if (!r.ok) { setReconnexion(null); setErreur(j.error ?? 'Accès impossible.'); return }
+    try { localStorage.setItem(cle, JSON.stringify({ nom: n, email: e })) } catch { /* ignore */ }
     setAcces(j)
+  }
+
+  useEffect(() => {
+    if (!info || info.etat !== 'ouverte' || !info.configure || acces) return
+    try {
+      const m = JSON.parse(localStorage.getItem(cle) ?? 'null')
+      if (m?.nom && m?.email) { setNom(m.nom); setEmail(m.email); setReconnexion(m.nom); rejoindre(m.nom, m.email) }
+    } catch { /* ignore */ }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [info])
+
+  function changerIdentite() {
+    try { localStorage.removeItem(cle) } catch { /* ignore */ }
+    setReconnexion(null); setAcces(null); setNom(''); setEmail('')
   }
 
   if (acces && info && !termine) {
@@ -63,7 +82,13 @@ export default function ReunionExterneClient({ token }: { token: string }) {
         ) : !info ? (
           <p style={{ fontSize: 14, color: '#6b7280' }}>Chargement…</p>
         ) : termine ? (
-          <p style={{ fontSize: 15, color: '#166534', fontWeight: 600 }}>Vous avez quitté la réunion. Merci de votre participation !</p>
+          <div style={{ textAlign: 'center' }}>
+            <p style={{ fontSize: 15, color: '#166534', fontWeight: 600, margin: '0 0 14px' }}>Vous avez quitté la réunion.</p>
+            <button onClick={() => { setTermine(false); setAcces(null); rejoindre(nom, email) }}
+              style={{ padding: '11px 22px', borderRadius: 10, fontSize: 14, fontWeight: 700, background: '#16a34a', color: 'white', border: 'none', cursor: 'pointer' }}>
+              Revenir dans la réunion
+            </button>
+          </div>
         ) : (
           <>
             <h1 style={{ fontSize: 20, margin: '0 0 6px', color: '#111827', overflowWrap: 'anywhere' }}>{info.titre}</h1>
@@ -71,6 +96,11 @@ export default function ReunionExterneClient({ token }: { token: string }) {
             {info.organisateur && <p style={{ fontSize: 13, color: '#9ca3af', margin: '0 0 20px' }}>Organisée par {info.organisateur} (ABED-ONG)</p>}
             {!info.configure ? (
               <p style={{ fontSize: 14, color: '#92400e', background: '#fffbeb', padding: 12, borderRadius: 8 }}>La visioconférence n&apos;est pas encore disponible. Contactez l&apos;organisateur.</p>
+            ) : reconnexion && !erreur ? (
+              <div style={{ textAlign: 'center', padding: '10px 0' }}>
+                <p style={{ fontSize: 14, color: '#374151', margin: '0 0 10px' }}>Reconnexion en tant que <strong>{reconnexion}</strong>…</p>
+                <button onClick={changerIdentite} style={{ background: 'none', border: 'none', color: '#2563eb', cursor: 'pointer', fontSize: 13 }}>Ce n&apos;est pas vous ?</button>
+              </div>
             ) : info.etat !== 'ouverte' ? (
               <p style={{ fontSize: 14, color: '#92400e', background: '#fffbeb', padding: 12, borderRadius: 8 }}>{messages[info.etat] ?? 'Accès impossible.'}</p>
             ) : (
@@ -81,7 +111,7 @@ export default function ReunionExterneClient({ token }: { token: string }) {
                 <input type="email" style={{ ...champ, marginBottom: 6 }} value={email} onChange={e => setEmail(e.target.value)} maxLength={160} autoComplete="email" />
                 <p style={{ fontSize: 11.5, color: '#9ca3af', margin: '0 0 14px' }}>Votre nom sera visible des participants. Votre email sert uniquement à l&apos;organisateur pour savoir qui a participé.</p>
                 {erreur && <p style={{ fontSize: 13, color: '#991b1b', margin: '0 0 12px' }}>{erreur}</p>}
-                <button onClick={rejoindre} disabled={envoi}
+                <button onClick={() => rejoindre()} disabled={envoi}
                   style={{ width: '100%', padding: '13px 20px', borderRadius: 10, fontSize: 15, fontWeight: 700, background: '#16a34a', color: 'white', border: 'none', cursor: envoi ? 'wait' : 'pointer' }}>
                   {envoi ? 'Connexion…' : 'Rejoindre la réunion'}
                 </button>

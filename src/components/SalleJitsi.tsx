@@ -27,7 +27,10 @@ function chargerScript(appId: string): Promise<void> {
   })
 }
 
-export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string }
+// direct : la personne est déjà entrée dans cette réunion → pas d'écran
+// d'avant réunion au retour. idReunion : sert au modérateur pour faire
+// entrer automatiquement les personnes déjà admises.
+export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string; direct?: boolean; idReunion?: string }
 
 // pleinEcran : la salle occupe tout l'écran visible (page des invités
 // externes). Sur téléphone, c'est toujours le cas : sinon l'en-tête My ABED,
@@ -92,7 +95,11 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
         userInfo: { displayName: acces.nom },
         configOverwrite: {
           subject: titre,
-          prejoinConfig: { enabled: true },
+          // Écran d'avant réunion (aperçu caméra/micro) seulement à la 1re entrée.
+          prejoinConfig: { enabled: !acces.direct },
+          // Nom fixé par My ABED (jeton) : non modifiable dans la salle — il
+          // sert à reconnaître les personnes déjà admises.
+          readOnlyName: true,
           // Reste dans le navigateur sur téléphone (pas de redirection vers
           // l'application Jitsi).
           disableDeepLinking: true,
@@ -103,6 +110,11 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
           // Enregistrement dans le navigateur, téléchargé sur l'ordinateur
           // de la personne (rien n'est stocké chez 8x8 ni chez ABED).
           localRecording: { disable: false, notifyAllParticipants: true },
+          // Pas d'enregistrement ni de diffusion dans le cloud 8x8 (payant) :
+          // le bouton « Enregistrer » ne propose que l'enregistrement local.
+          recordingService: { enabled: false, sharingEnabled: false },
+          fileRecordingsServiceEnabled: false,
+          liveStreaming: { enabled: false },
           // Les invitations passent par My ABED, pas par Jitsi.
           disableInviteFunctions: true,
           toolbarButtons: acces.moderateur ? [...BOUTONS_COMMUNS, 'recording', 'security'] : BOUTONS_COMMUNS,
@@ -114,6 +126,20 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
         // modérateur les fasse entrer.
         if (acces.moderateur && acces.salleAttente) api.current?.executeCommand('toggleLobby', true)
       })
+      if (acces.moderateur && acces.idReunion) {
+        const admission = (evenement: 'frappe' | 'entre', nom: string) => fetch(`/api/reunions/${acces.idReunion}/admission`, {
+          method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ evenement, nom }),
+        }).then(r => r.ok ? r.json() : { admettre: false }).catch(() => ({ admettre: false }))
+        // Invités de ABED et personnes déjà admises une fois : entrée
+        // automatique, sans attendre en salle d'attente.
+        api.current.addListener('knockingParticipant', async (e: any) => {
+          const p = e?.participant
+          if (!p?.id || !p?.name) return
+          const { admettre } = await admission('frappe', p.name)
+          if (admettre) api.current?.executeCommand('answerKnockingParticipant', p.id, true)
+        })
+        api.current.addListener('participantJoined', (e: any) => { if (e?.displayName) admission('entre', e.displayName) })
+      }
       api.current.addListener('readyToClose', () => onQuitter())
     }).catch(() => setErreur('Impossible de charger la visioconférence. Vérifiez votre connexion internet et réessayez.'))
 

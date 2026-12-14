@@ -220,7 +220,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
               </div>
               <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer' }}>
                 <input type="checkbox" checked={salleAttente} onChange={e => setSalleAttente(e.target.checked)} style={{ marginTop: 2 }} />
-                <span><strong>Salle d&apos;attente</strong> — les invités attendent qu&apos;un modérateur (vous) les fasse entrer.</span>
+                <span><strong>Salle d&apos;attente</strong> — à leur 1re entrée, les invités externes attendent que vous les fassiez entrer. Les membres de ABED et les personnes déjà admises entrent directement.</span>
               </label>
             </div>
             <div>

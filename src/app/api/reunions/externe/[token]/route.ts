@@ -67,6 +67,10 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
     console.error('[reunions/externe]', e)
     return NextResponse.json({ error: 'La salle n\'est pas disponible pour le moment. Prévenez l\'organisateur.' }, { status: 500 })
   }
-  await admin.from('reunion_presences').insert({ reunion_id: r.id, profile_id: null, nom, email, externe: true })
-  return NextResponse.json({ jwt, appId: cfg.appId, salle: r.salle, moderateur: false, salleAttente: r.salle_attente, nom })
+  // Déjà admis(e) une fois dans cette réunion (même email) : retour direct,
+  // et l'organisateur le fait entrer automatiquement (voir /admission).
+  const { count: dejaAdmis } = await admin.from('reunion_presences')
+    .select('id', { count: 'exact', head: true }).eq('reunion_id', r.id).eq('externe', true).eq('email', email).eq('admis', true)
+  await admin.from('reunion_presences').insert({ reunion_id: r.id, profile_id: null, nom, email, externe: true, admis: (dejaAdmis ?? 0) > 0 })
+  return NextResponse.json({ jwt, appId: cfg.appId, salle: r.salle, moderateur: false, salleAttente: r.salle_attente, nom, direct: (dejaAdmis ?? 0) > 0 })
 }

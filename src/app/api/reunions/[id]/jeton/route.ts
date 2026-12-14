@@ -46,7 +46,11 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
       : 'Impossible de préparer l\'accès à la salle.'
     return NextResponse.json({ error: msg }, { status: 500 })
   }
-  await admin.from('reunion_presences').insert({ reunion_id: id, profile_id: user.id, nom, email: moi.email, externe: false })
+  // Déjà entré(e) dans cette réunion : retour direct, sans l'écran d'avant
+  // réunion (nom, caméra) — la salle d'attente ne concerne pas les membres.
+  const { count: entreesPrecedentes } = await admin.from('reunion_presences')
+    .select('id', { count: 'exact', head: true }).eq('reunion_id', id).eq('profile_id', user.id)
+  await admin.from('reunion_presences').insert({ reunion_id: id, profile_id: user.id, nom, email: moi.email, externe: false, admis: true })
 
-  return NextResponse.json({ jwt, appId: cfg.appId, salle: reunion.salle, moderateur, salleAttente: reunion.salle_attente, nom })
+  return NextResponse.json({ jwt, appId: cfg.appId, salle: reunion.salle, moderateur, salleAttente: reunion.salle_attente, nom, idReunion: id, direct: (entreesPrecedentes ?? 0) > 0 })
 }

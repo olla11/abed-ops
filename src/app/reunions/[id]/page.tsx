@@ -20,7 +20,7 @@ export default async function ReunionPage({ params }: { params: Promise<{ id: st
   if (!reunion) notFound()
   const [{ data: participants }, { data: presences }, { data: invitesExt }] = await Promise.all([
     admin.from('reunion_participants').select('profile:profiles!reunion_participants_profile_id_fkey(id, prenoms, nom, fonction)').eq('reunion_id', id),
-    admin.from('reunion_presences').select('id, nom, email, externe, rejoint_le').eq('reunion_id', id).order('rejoint_le'),
+    admin.from('reunion_presences').select('id, profile_id, nom, email, externe, rejoint_le').eq('reunion_id', id).order('rejoint_le'),
     admin.from('reunion_invites_externes').select('email, created_at').eq('reunion_id', id).order('created_at'),
   ])
   const estOrganisateur = reunion.organisateur_id === user.id
@@ -40,6 +40,7 @@ export default async function ReunionPage({ params }: { params: Promise<{ id: st
         debutSaisie: saisieDepuisDebut(reunion.debut), duree_minutes: reunion.duree_minutes,
         salle_attente: reunion.salle_attente, annulee: reunion.annulee,
         organisateur: reunion.organisateur ? `${(reunion.organisateur as any).prenoms} ${(reunion.organisateur as any).nom}` : '—',
+        organisateur_id: reunion.organisateur_id,
         lien: gestion && reunion.lien_externe_token ? lienExterne(reunion.lien_externe_token) : null,
         lien_actif: reunion.lien_externe_actif,
       }}
