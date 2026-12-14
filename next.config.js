@@ -31,14 +31,16 @@ const securityHeaders = [
     // API au niveau HTTP, avant même la demande de permission navigateur,
     // ce qui empêchait tout badgeage quel que soit l'appareil.
     key: 'Permissions-Policy',
-    value: 'camera=(self), microphone=(), geolocation=(self)',
+    // 8x8.vc : salle de visioconférence intégrée (menu Réunions) — caméra,
+    // micro et partage d'écran délégués à cette seule iframe.
+    value: 'camera=(self "https://8x8.vc"), microphone=(self "https://8x8.vc"), display-capture=(self "https://8x8.vc"), geolocation=(self)',
   },
   {
     key: 'Content-Security-Policy',
     value: [
       "default-src 'self'",
       // Next.js inline scripts + RSC
-      "script-src 'self' 'unsafe-inline' 'unsafe-eval'",
+      "script-src 'self' 'unsafe-inline' 'unsafe-eval' https://8x8.vc",
       // Styles inline (Tailwind/CSS-in-JS)
       "style-src 'self' 'unsafe-inline'",
       // Images : self + Supabase storage + data URIs
@@ -56,7 +58,7 @@ const securityHeaders = [
       // d'une tâche) avec "Cette page n'a pas pu s'afficher".
       "connect-src 'self' blob: https://*.supabase.co https://*.supabase.in wss://*.supabase.co wss://*.supabase.in https://api.groq.com https://generativelanguage.googleapis.com https://abedong.org https://*.abedong.org",
       // Frames : self + Supabase storage (PDF viewer)
-      "frame-src 'self' https://*.supabase.co https://*.supabase.in",
+      "frame-src 'self' https://*.supabase.co https://*.supabase.in https://8x8.vc",
       // Workers
       "worker-src 'self' blob:",
     ].join('; '),

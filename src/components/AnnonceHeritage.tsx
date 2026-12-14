@@ -17,6 +17,8 @@ const aujourdhui = () => new Date().toDateString()
 const CHEMINS_EXCLUS = [
   '/login', '/auth/', '/conditions-utilisation', '/politique-confidentialite', '/signatures/externe',
   '/contrats/externe', '/presence/', '/verify/', '/om/externe', '/dons', '/abed-heritage',
+  // Visioconférence : jamais de fenêtre par-dessus une réunion en cours.
+  '/reunion/externe', '/reunions/',
 ]
 
 type Ligne = { Icon: LucideIcon; titre: string; texte: string }

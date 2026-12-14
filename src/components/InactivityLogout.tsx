@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { usePathname } from 'next/navigation'
 import { createClient } from '@/lib/supabase-client'
 
 // Déconnexion automatique après 1h sans la moindre activité (souris,
@@ -13,7 +14,14 @@ const DELAI_INACTIVITE_MS = 60 * 60 * 1000
 const DUREE_AVERTISSEMENT_S = 30
 const EVENEMENTS_ACTIVITE = ['mousedown', 'mousemove', 'keydown', 'scroll', 'touchstart', 'click'] as const
 
+// Salle de visioconférence : l'activité a lieu dans l'iframe 8x8 (invisible
+// pour cette page) — une réunion de plus d'1 h déclencherait sinon la
+// déconnexion en pleine réunion.
+const EN_REUNION = /^\/reunions\/[^/]+\/salle/
+
 export default function InactivityLogout() {
+  const pathname = usePathname()
+  const enReunion = EN_REUNION.test(pathname ?? '')
   const [connecte, setConnecte] = useState(false)
   const [showWarning, setShowWarning] = useState(false)
   const [secondes, setSecondes] = useState(DUREE_AVERTISSEMENT_S)
@@ -69,7 +77,7 @@ export default function InactivityLogout() {
   }
 
   useEffect(() => {
-    if (!connecte) return
+    if (!connecte || enReunion) return
     demarrerTimerInactivite()
 
     function onActivite() {
@@ -86,9 +94,9 @@ export default function InactivityLogout() {
       if (compteARebours.current) clearInterval(compteARebours.current)
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
-  }, [connecte])
+  }, [connecte, enReunion])
 
-  if (!connecte || !showWarning) return null
+  if (!connecte || !showWarning || enReunion) return null
 
   return (
     <div style={{

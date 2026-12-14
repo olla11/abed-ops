@@ -88,6 +88,10 @@ async function proxyInterne(req: NextRequest, event: NextFetchEvent) {
     // Enregistrement de présence des visiteurs — lien/QR public, jamais de
     // session (le visiteur n'a pas de compte My ABED).
     path.startsWith('/presence/') ||
+    // Invités externes d'une réunion en visioconférence — lien avec jeton,
+    // sans compte (la route vérifie elle-même le jeton et la fenêtre horaire).
+    path.startsWith('/reunion/externe/') ||
+    path.startsWith('/api/reunions/externe/') ||
     path.startsWith('/api/presence/') ||
     // Tâches planifiées (Vercel Cron, ou tout appel serveur-à-serveur type
     // pg_cron/pg_net) : jamais de session utilisateur sur ces appels, donc

@@ -10,6 +10,7 @@ import {
   FileEdit, BookOpen, LayoutGrid, Settings, Bell, UserCircle, Home,
   ClipboardEdit, Scale, Banknote, TrendingUp, Calendar, FileBarChart,
   UserPlus, Shield, Tag, Zap, HardDrive, QrCode, History, ScrollText, BarChart3, MapPin, CalendarClock, Award,
+  Video,
 } from 'lucide-react'
 import UserAvatar from './UserAvatar'
 import AgaWidget from './AgaWidget'
@@ -68,7 +69,7 @@ export default function AppHeader({ userName, userRole, userTitre, typeEmploi, s
   const [cafOpen, setCafOpen] = useState(false)
   const [mobileOpen, setMobileOpen] = useState(false)
 
-  const MON_ESPACE_PATHS = ['/dashboard', '/missions', '/badge', '/timesheets', '/demandes', '/conges', '/documents', '/signatures', '/mes-contrats', '/evaluations', '/dons']
+  const MON_ESPACE_PATHS = ['/dashboard', '/missions', '/badge', '/timesheets', '/demandes', '/conges', '/documents', '/signatures', '/mes-contrats', '/evaluations', '/dons', '/reunions']
 
   const matchVueEnsemble = effectiveShowBD ? ['/overview'] : ['/overview', '/bd']
   const aafTabs = [
@@ -127,6 +128,7 @@ export default function AppHeader({ userName, userRole, userTitre, typeEmploi, s
       { href: '/demandes', label: t('payments'), Icon: Wallet, active: a('/demandes') },
       { href: '/besoins', label: 'Expression de besoin', Icon: ClipboardList, active: a('/besoins') },
       { href: '/conges', label: t('leaves'), Icon: Palmtree, active: a('/conges') },
+      { href: '/reunions', label: 'Réunions', Icon: Video, active: a('/reunions') },
       { href: '/signatures', label: 'Signature directe', Icon: PenTool, active: a('/signatures') },
       { href: '/documents', label: 'Documents', Icon: FileText, active: a('/documents') },
       { href: '/mes-contrats', label: t('contracts'), Icon: FileText, active: a('/mes-contrats') },
