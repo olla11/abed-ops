@@ -75,7 +75,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
 
   return (
     <div>
-      <Link href="/reunions" style={{ fontSize: 13, color: 'var(--abed-muted)', textDecoration: 'none' }}>← Toutes les réunions</Link>
+      <Link href="/reunions" style={{ fontSize: 13, color: 'var(--abed-muted)', textDecoration: 'none' }}>← ABEDMeet</Link>
 
       <div className="card" style={{ marginTop: 12, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>

@@ -128,7 +128,7 @@ export default function AppHeader({ userName, userRole, userTitre, typeEmploi, s
       { href: '/demandes', label: t('payments'), Icon: Wallet, active: a('/demandes') },
       { href: '/besoins', label: 'Expression de besoin', Icon: ClipboardList, active: a('/besoins') },
       { href: '/conges', label: t('leaves'), Icon: Palmtree, active: a('/conges') },
-      { href: '/reunions', label: 'Réunions', Icon: Video, active: a('/reunions') },
+      { href: '/reunions', label: 'ABEDMeet', Icon: Video, active: a('/reunions') },
       { href: '/signatures', label: 'Signature directe', Icon: PenTool, active: a('/signatures') },
       { href: '/documents', label: 'Documents', Icon: FileText, active: a('/documents') },
       { href: '/mes-contrats', label: t('contracts'), Icon: FileText, active: a('/mes-contrats') },

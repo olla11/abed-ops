@@ -22,7 +22,7 @@ export default function MonEspaceNav({ typeEmploi }: { typeEmploi?: string | nul
     { href: '/demandes', label: t('payments'), Icon: Wallet },
     { href: '/besoins', label: "Expression de besoin", Icon: ClipboardList },
     { href: '/conges', label: t('leaves'), Icon: Palmtree },
-    { href: '/reunions', label: 'Réunions', Icon: Video },
+    { href: '/reunions', label: 'ABEDMeet', Icon: Video },
     { kind: 'heading', label: 'Doc & Sign' },
     { href: '/signatures', label: 'Signature directe', Icon: PenTool },
     { href: '/documents', label: 'Documents', Icon: FileText },

@@ -58,7 +58,7 @@ export default function ReunionExterneClient({ token }: { token: string }) {
           {/* Pas d'image du site ici : les fichiers publics passent par le
               contrôle de session, qu'un invité externe n'a pas. */}
           <span style={{ width: 36, height: 36, borderRadius: 10, background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 19 }}>🎥</span>
-          <span style={{ fontWeight: 900, color: '#16a34a', fontSize: 16 }}>ABED-ONG · Réunion</span>
+          <span style={{ fontWeight: 900, color: '#16a34a', fontSize: 16 }}>ABEDMeet · ABED-ONG</span>
         </div>
         {introuvable ? (
           <p style={{ fontSize: 14, color: '#991b1b' }}>Ce lien de réunion est invalide ou a été remplacé. Demandez un nouveau lien à l&apos;organisateur.</p>

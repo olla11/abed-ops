@@ -126,8 +126,8 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
       <style>{`@media (max-width: 768px) { .reunion-form-grille { grid-template-columns: minmax(0, 1fr) !important; } }`}</style>
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap', marginBottom: 18 }}>
         <div>
-          <h2 style={{ color: 'var(--abed-green)', margin: '0 0 4px' }}>Réunions</h2>
-          <p style={{ fontSize: 13, color: 'var(--abed-muted)', margin: 0 }}>Visioconférences dans My ABED : vidéo, partage d&apos;écran, discussion, enregistrement sur votre ordinateur.</p>
+          <h2 style={{ color: 'var(--abed-green)', margin: '0 0 4px' }}>ABEDMeet</h2>
+          <p style={{ fontSize: 13, color: 'var(--abed-muted)', margin: 0 }}>Les réunions en visioconférence de ABED : vidéo, partage d&apos;écran, discussion, enregistrement sur votre ordinateur.</p>
         </div>
         <button className="btn" onClick={() => setFormOuvert(v => !v)} style={{ display: 'inline-flex', alignItems: 'center', gap: 6 }}>
           <Plus size={16} /> Nouvelle réunion

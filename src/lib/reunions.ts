@@ -31,6 +31,7 @@ function gabaritEmail(titre: string, intro: string, r: Pick<Reunion, 'titre' | '
   return `
 <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">
   <div style="background:#064e3b;color:white;padding:20px 28px;border-radius:8px 8px 0 0;">
+    <p style="margin:0 0 4px;font-size:12px;font-weight:700;letter-spacing:.08em;opacity:.8;">ABEDMEET</p>
     <h1 style="margin:0;font-size:19px;">${echapper(titre)}</h1>
   </div>
   <div style="background:#f9fafb;padding:24px 28px;border:1px solid #e5e7eb;border-top:none;border-radius:0 0 8px 8px;">
@@ -65,7 +66,7 @@ export async function inviterInternes(admin: SupabaseClient, r: Reunion, profile
     try {
       await sendEmail({
         to: p.email,
-        subject: `[My ABED] ${titreNotif} — ${r.titre}`,
+        subject: `[ABEDMeet] ${titreNotif} — ${r.titre}`,
         html: gabaritEmail(titreNotif, `Bonjour ${echapper(p.prenoms ?? '')},<br>${modification ? 'Une réunion à laquelle vous êtes invité(e) a été modifiée.' : 'Vous êtes invité(e) à une réunion en visioconférence sur My ABED.'}`,
           r, organisateur, `${APP_URL}/reunions/${r.id}`, 'Voir la réunion'),
       })
@@ -80,7 +81,7 @@ export async function inviterExternes(r: Reunion, emails: string[], organisateur
     try {
       await sendEmail({
         to: email,
-        subject: `Invitation à une réunion ABED — ${r.titre}`,
+        subject: `[ABEDMeet] Invitation à une réunion ABED — ${r.titre}`,
         html: gabaritEmail('Invitation à une réunion', `Bonjour,<br>${echapper(organisateur)} (ABED-ONG) vous invite à une réunion en visioconférence. Aucun compte n'est nécessaire : cliquez sur le bouton ci-dessous au moment de la réunion, puis indiquez votre nom.`,
           r, organisateur, lienExterne(r.lien_externe_token), 'Rejoindre la réunion'),
       })
