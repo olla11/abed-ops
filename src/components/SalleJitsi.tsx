@@ -28,11 +28,15 @@ function chargerScript(appId: string): Promise<void> {
 
 export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string }
 
-export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150px)' }: {
+// pleinEcran : la salle occupe tout l'écran visible (page des invités
+// externes). Sur téléphone, c'est toujours le cas : sinon l'en-tête My ABED,
+// la barre du bas et la barre du navigateur cachaient les boutons de Jitsi.
+export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150px)', pleinEcran = false }: {
   acces: AccesSalle
   titre: string
   onQuitter: () => void
   hauteur?: string
+  pleinEcran?: boolean
 }) {
   const conteneur = useRef<HTMLDivElement>(null)
   const api = useRef<any>(null)
@@ -89,6 +93,17 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
     return <div className="card" style={{ color: '#991b1b', fontSize: 14 }}>⚠️ {erreur}</div>
   }
   return (
-    <div ref={conteneur} style={{ width: '100%', height: hauteur, minHeight: 420, borderRadius: 12, overflow: 'hidden', background: '#111827' }} />
+    <>
+      {/* 100dvh = hauteur réellement visible (hors barres du navigateur
+          mobile) ; 100vh reste en secours pour les anciens navigateurs. */}
+      <style>{`
+        .salle-jitsi-plein { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; border-radius: 0 !important; z-index: 1000; }
+        @media (max-width: 768px) {
+          .salle-jitsi { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; border-radius: 0 !important; z-index: 1000; }
+        }
+      `}</style>
+      <div ref={conteneur} className={`salle-jitsi${pleinEcran ? ' salle-jitsi-plein' : ''}`}
+        style={{ width: '100%', height: hauteur, minHeight: 420, borderRadius: 12, overflow: 'hidden', background: '#111827' }} />
+    </>
   )
 }

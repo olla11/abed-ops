@@ -85,10 +85,11 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         if (nouveaux.length) await admin.from('reunion_participants').insert(nouveaux.map(profile_id => ({ reunion_id: id, profile_id })))
         retires.forEach(x => anciens.delete(x))
       }
-      await inviterInternes(admin, apres as Reunion, nouveaux, organisateur)
+      const envoyerEmails = body.envoyer_emails !== false
+      await inviterInternes(admin, apres as Reunion, nouveaux, organisateur, false, envoyerEmails)
       // Horaire changé : les invités déjà présents sont prévenus.
       if (maj.debut !== undefined && maj.debut !== reunion.debut || maj.duree_minutes !== undefined && maj.duree_minutes !== reunion.duree_minutes) {
-        await inviterInternes(admin, apres as Reunion, [...anciens], organisateur, true)
+        await inviterInternes(admin, apres as Reunion, [...anciens], organisateur, true, envoyerEmails)
       }
       return NextResponse.json({ ok: true })
     }

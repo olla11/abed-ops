@@ -3,7 +3,7 @@ import { useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Video, CalendarDays, Clock, Copy, Check, RefreshCw, Link2, Link2Off, Mail, Pencil, XCircle, Users, LogIn } from 'lucide-react'
-import { ChoixMembres, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
+import { ChoixMembres, ConfirmationEmails, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
 
 type Detail = {
   id: string; titre: string; description: string | null; debut: string; debutSaisie: string; duree_minutes: number
@@ -36,6 +36,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   const [salleAttente, setSalleAttente] = useState(r.salle_attente)
   const [invites, setInvites] = useState<Set<string>>(new Set(participants.map(p => p.id)))
   const [occupe, setOccupe] = useState(false)
+  const [demandeEmails, setDemandeEmails] = useState<number | null>(null)
 
   const maintenant = Date.now()
   const debutMs = new Date(r.debut).getTime()
@@ -68,14 +69,30 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
     setEmails(''); setMessage({ ok: true, texte: `Invitation envoyée à ${j.envoyes} adresse(s).` }); router.refresh()
   }
 
-  async function enregistrer() {
-    const ok = await action({ action: 'modifier', titre, description, debut, duree_minutes: duree, salle_attente: salleAttente, participants: [...invites] }, 'Réunion mise à jour. Les nouveaux invités ont été prévenus.')
+  // Nouveaux invités, ou horaire changé pour les invités existants : on
+  // demande d'abord s'il faut envoyer l'email (la notification part toujours).
+  function demanderEnregistrement() {
+    const anciens = new Set(participants.map(p => p.id))
+    const nouveaux = [...invites].filter(x => !anciens.has(x)).length
+    const horaireChange = debut !== r.debutSaisie || duree !== r.duree_minutes
+    const concernes = nouveaux + (horaireChange ? [...invites].filter(x => anciens.has(x)).length : 0)
+    if (concernes > 0) setDemandeEmails(concernes)
+    else enregistrer(false)
+  }
+
+  async function enregistrer(envoyerEmails: boolean) {
+    setDemandeEmails(null)
+    const ok = await action({ action: 'modifier', titre, description, debut, duree_minutes: duree, salle_attente: salleAttente, participants: [...invites], envoyer_emails: envoyerEmails },
+      envoyerEmails ? 'Réunion mise à jour. Les invités concernés ont reçu un email.' : 'Réunion mise à jour.')
     if (ok) setEdition(false)
   }
 
   return (
     <div>
       <Link href="/reunions" style={{ fontSize: 13, color: 'var(--abed-muted)', textDecoration: 'none' }}>← ABEDMeet</Link>
+      {demandeEmails !== null && (
+        <ConfirmationEmails internes={demandeEmails} externes={0} onChoix={envoyer => enregistrer(envoyer)} onAnnuler={() => setDemandeEmails(null)} />
+      )}
 
       <div className="card" style={{ marginTop: 12, marginBottom: 16 }}>
         <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'flex-start', gap: 12, flexWrap: 'wrap' }}>
@@ -201,7 +218,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
               </div>
               <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 12 }}>
                 <button className="btn secondary" onClick={() => setEdition(false)}>Annuler</button>
-                <button className="btn" disabled={occupe} onClick={enregistrer}>{occupe ? 'Enregistrement…' : 'Enregistrer'}</button>
+                <button className="btn" disabled={occupe} onClick={demanderEnregistrement}>{occupe ? 'Enregistrement…' : 'Enregistrer'}</button>
               </div>
             </div>
           )}

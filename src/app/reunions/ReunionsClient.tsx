@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Plus, CalendarDays, Clock, Users, AlertTriangle } from 'lucide-react'
+import { Video, Plus, CalendarDays, Clock, Users, AlertTriangle, Mail } from 'lucide-react'
 
 export type ReunionListe = {
   id: string; titre: string; debut: string; duree_minutes: number; annulee: boolean; organisateur_id: string
@@ -63,6 +63,38 @@ export function ChoixMembres({ membres, choisis, onChange }: { membres: Membre[]
   )
 }
 
+// Fenêtre « Envoyer les emails d'invitation ? » — la notification dans
+// l'application part dans tous les cas, seul l'email est au choix.
+export function ConfirmationEmails({ internes, externes, onChoix, onAnnuler }: {
+  internes: number; externes: number; onChoix: (envoyer: boolean) => void; onAnnuler: () => void
+}) {
+  const parts = [
+    internes ? `${internes} invité${internes > 1 ? 's' : ''} de ABED` : '',
+    externes ? `${externes} invité${externes > 1 ? 's' : ''} externe${externes > 1 ? 's' : ''}` : '',
+  ].filter(Boolean).join(' et ')
+  return (
+    <div role="dialog" aria-modal="true" onClick={onAnnuler}
+      style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.45)', zIndex: 1000, display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 16 }}>
+      <div onClick={e => e.stopPropagation()} style={{ background: 'white', borderRadius: 16, padding: '24px 22px 20px', width: '100%', maxWidth: 420, boxShadow: '0 20px 50px rgba(0,0,0,.25)' }}>
+        <div style={{ width: 48, height: 48, borderRadius: '50%', background: '#dcfce7', display: 'flex', alignItems: 'center', justifyContent: 'center', margin: '0 auto 12px' }}>
+          <Mail size={24} color="#16a34a" />
+        </div>
+        <h3 style={{ margin: '0 0 8px', fontSize: 17, textAlign: 'center', color: '#111827' }}>Envoyer les emails d&apos;invitation ?</h3>
+        <p style={{ margin: '0 0 6px', fontSize: 14, color: '#4b5563', textAlign: 'center', lineHeight: 1.5 }}>
+          Un email avec la date, l&apos;heure et le lien de la réunion sera envoyé à {parts}.
+        </p>
+        <p style={{ margin: '0 0 18px', fontSize: 12, color: '#9ca3af', textAlign: 'center' }}>
+          {internes ? 'Les invités de ABED reçoivent de toute façon une notification dans My ABED. ' : ''}{externes ? 'Sans email, pensez à transmettre le lien aux externes vous-même.' : ''}
+        </p>
+        <div style={{ display: 'flex', gap: 8 }}>
+          <button className="btn secondary" style={{ flex: 1, justifyContent: 'center' }} onClick={() => onChoix(false)}>Non</button>
+          <button className="btn" style={{ flex: 1, justifyContent: 'center' }} onClick={() => onChoix(true)}>Oui, envoyer</button>
+        </div>
+      </div>
+    </div>
+  )
+}
+
 export function BandeauQuota({ quota }: { quota: { utilises: number; total: number } }) {
   const pct = Math.min(100, Math.round((quota.utilises / quota.total) * 100))
   const couleur = pct >= 100 ? '#dc2626' : pct >= 80 ? '#d97706' : '#16a34a'
@@ -96,6 +128,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
   const [salleAttente, setSalleAttente] = useState(true)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
+  const [demandeEmails, setDemandeEmails] = useState<{ internes: number; externes: number } | null>(null)
 
   const maintenant = Date.now()
   const { aVenir, passees } = useMemo(() => {
@@ -104,16 +137,28 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
     return { aVenir, passees }
   }, [reunions, maintenant])
 
-  async function creer() {
+  function emailsExternes() {
+    return [...new Set(externes.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))]
+  }
+
+  // Vérifie le formulaire ; s'il y a des invités, demande d'abord s'il faut
+  // leur envoyer l'email d'invitation.
+  function demanderCreation() {
     setErreur('')
     if (!titre.trim()) { setErreur('Donnez un titre à la réunion.'); return }
-    const emails = externes.split(/[\s,;]+/).map(e => e.trim()).filter(Boolean)
+    const emails = emailsExternes()
     const invalides = emails.filter(e => !/^[^\s@]+@[^\s@]+\.[^\s@]+$/.test(e))
     if (invalides.length) { setErreur(`Adresse(s) email invalide(s) : ${invalides.join(', ')}`); return }
+    if (invites.size || emails.length) setDemandeEmails({ internes: invites.size, externes: emails.length })
+    else creer(false)
+  }
+
+  async function creer(envoyerEmails: boolean) {
+    setDemandeEmails(null)
     setEnvoi(true)
     const res = await fetch('/api/reunions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titre, description, debut, duree_minutes: duree, participants: [...invites], externes: emails, salle_attente: salleAttente }),
+      body: JSON.stringify({ titre, description, debut, duree_minutes: duree, participants: [...invites], externes: emailsExternes(), salle_attente: salleAttente, envoyer_emails: envoyerEmails }),
     })
     const j = await res.json().catch(() => ({}))
     setEnvoi(false)
@@ -187,9 +232,14 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
           {erreur && <div style={{ color: '#c0392b', fontSize: 13, marginTop: 12 }}>{erreur}</div>}
           <div style={{ display: 'flex', gap: 8, justifyContent: 'flex-end', marginTop: 14 }}>
             <button className="btn secondary" onClick={() => setFormOuvert(false)}>Annuler</button>
-            <button className="btn" onClick={creer} disabled={envoi}>{envoi ? 'Création…' : 'Créer et envoyer les invitations'}</button>
+            <button className="btn" onClick={demanderCreation} disabled={envoi}>{envoi ? 'Création…' : 'Créer la réunion'}</button>
           </div>
         </div>
+      )}
+
+      {demandeEmails && (
+        <ConfirmationEmails internes={demandeEmails.internes} externes={demandeEmails.externes}
+          onChoix={envoyer => creer(envoyer)} onAnnuler={() => setDemandeEmails(null)} />
       )}
 
       <Section titre="À venir" vide="Aucune réunion prévue.">

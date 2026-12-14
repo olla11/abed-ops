@@ -38,9 +38,7 @@ export default function ReunionExterneClient({ token }: { token: string }) {
 
   if (acces && info && !termine) {
     return (
-      <div style={{ minHeight: '100vh', background: '#111827', padding: 10, boxSizing: 'border-box' }}>
-        <SalleJitsi acces={acces} titre={info.titre} onQuitter={() => setTermine(true)} hauteur="calc(100vh - 20px)" />
-      </div>
+      <SalleJitsi acces={acces} titre={info.titre} onQuitter={() => setTermine(true)} pleinEcran />
     )
   }
 

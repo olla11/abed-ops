@@ -51,7 +51,9 @@ function gabaritEmail(titre: string, intro: string, r: Pick<Reunion, 'titre' | '
 }
 
 // Notification (cloche) + email aux invités internes.
-export async function inviterInternes(admin: SupabaseClient, r: Reunion, profileIds: string[], organisateur: string, modification = false) {
+// La notification dans l'application est toujours envoyée ; l'email
+// seulement si l'organisateur l'a accepté (envoyerEmail).
+export async function inviterInternes(admin: SupabaseClient, r: Reunion, profileIds: string[], organisateur: string, modification = false, envoyerEmail = true) {
   if (!profileIds.length) return
   const { data: personnes } = await admin.from('profiles').select('id, email, prenoms').in('id', profileIds)
   const titreNotif = modification ? 'Réunion modifiée' : 'Invitation à une réunion'
@@ -61,7 +63,7 @@ export async function inviterInternes(admin: SupabaseClient, r: Reunion, profile
     message: `${organisateur} — « ${r.titre} », ${fmtDateHeure(r.debut)}.`,
     lien: `/reunions/${r.id}`,
   })))
-  for (const p of personnes ?? []) {
+  for (const p of envoyerEmail ? personnes ?? [] : []) {
     if (!p.email) continue
     try {
       await sendEmail({

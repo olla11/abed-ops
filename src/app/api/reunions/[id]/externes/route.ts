@@ -26,7 +26,12 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     : []
   if (!emails.length) return NextResponse.json({ error: 'Aucune adresse email valide' }, { status: 400 })
 
-  await admin.from('reunion_invites_externes').insert(emails.map(email => ({ reunion_id: id, email, envoye_par: user.id })))
+  // Une adresse déjà invitée n'est pas ajoutée une 2e fois à la liste (mais
+  // l'email est bien renvoyé — utile si l'invité l'a perdu).
+  const { data: deja } = await admin.from('reunion_invites_externes').select('email').eq('reunion_id', id).in('email', emails)
+  const dejaInvites = new Set((deja ?? []).map(d => d.email))
+  const nouveaux = emails.filter(e => !dejaInvites.has(e))
+  if (nouveaux.length) await admin.from('reunion_invites_externes').insert(nouveaux.map(email => ({ reunion_id: id, email, envoye_par: user.id })))
   const { envoyes } = await inviterExternes(reunion as Reunion, emails, `${moi?.prenoms ?? ''} ${moi?.nom ?? ''}`.trim())
   return NextResponse.json({ ok: true, envoyes })
 }
