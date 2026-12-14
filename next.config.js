@@ -33,7 +33,7 @@ const securityHeaders = [
     key: 'Permissions-Policy',
     // 8x8.vc : salle de visioconférence intégrée (menu Réunions) — caméra,
     // micro et partage d'écran délégués à cette seule iframe.
-    value: 'camera=(self "https://8x8.vc"), microphone=(self "https://8x8.vc"), display-capture=(self "https://8x8.vc"), geolocation=(self)',
+    value: 'camera=(self "https://8x8.vc"), microphone=(self "https://8x8.vc"), display-capture=(self "https://8x8.vc"), fullscreen=(self "https://8x8.vc"), geolocation=(self)',
   },
   {
     key: 'Content-Security-Policy',

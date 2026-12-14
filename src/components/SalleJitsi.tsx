@@ -1,5 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
+import { Maximize2, Minimize2 } from 'lucide-react'
 
 // Salle de visioconférence 8x8 JaaS affichée dans My ABED (iframe pilotée par
 // l'API externe Jitsi). Le jeton (JWT) est obtenu côté serveur : il fixe le
@@ -39,8 +40,43 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
   pleinEcran?: boolean
 }) {
   const conteneur = useRef<HTMLDivElement>(null)
+  const cadre = useRef<HTMLDivElement>(null)
   const api = useRef<any>(null)
   const [erreur, setErreur] = useState<string | null>(null)
+  // Plein écran demandé depuis My ABED (bouton au-dessus de la salle) :
+  // vrai plein écran du navigateur quand il est disponible, sinon la salle
+  // recouvre toute la page (classe salle-jitsi-plein).
+  const [plein, setPlein] = useState(false)
+  const [pleinNatif, setPleinNatif] = useState(false)
+
+  useEffect(() => {
+    function surChangement() {
+      const actif = document.fullscreenElement === cadre.current
+      setPleinNatif(actif)
+      if (!actif) setPlein(false)
+    }
+    document.addEventListener('fullscreenchange', surChangement)
+    return () => document.removeEventListener('fullscreenchange', surChangement)
+  }, [])
+
+  // Échap quitte aussi le mode « recouvre la page » (le vrai plein écran le
+  // gère déjà lui-même).
+  useEffect(() => {
+    if (!plein || pleinNatif) return
+    const surTouche = (e: KeyboardEvent) => { if (e.key === 'Escape') setPlein(false) }
+    window.addEventListener('keydown', surTouche)
+    return () => window.removeEventListener('keydown', surTouche)
+  }, [plein, pleinNatif])
+
+  async function basculerPleinEcran() {
+    if (plein) {
+      if (document.fullscreenElement) await document.exitFullscreen().catch(() => {})
+      setPlein(false)
+      return
+    }
+    setPlein(true)
+    try { await cadre.current?.requestFullscreen?.() } catch { /* repli : recouvre la page */ }
+  }
 
   useEffect(() => {
     let annule = false
@@ -98,12 +134,32 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
           mobile) ; 100vh reste en secours pour les anciens navigateurs. */}
       <style>{`
         .salle-jitsi-plein { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; border-radius: 0 !important; z-index: 1000; }
+        .salle-jitsi:fullscreen { width: 100vw !important; height: 100vh !important; border-radius: 0 !important; }
+        .salle-barre { display: flex; }
         @media (max-width: 768px) {
           .salle-jitsi { position: fixed !important; inset: 0; width: 100vw !important; height: 100vh !important; height: 100dvh !important; min-height: 0 !important; border-radius: 0 !important; z-index: 1000; }
+          .salle-barre, .salle-quitter-plein { display: none !important; }
         }
       `}</style>
-      <div ref={conteneur} className={`salle-jitsi${pleinEcran ? ' salle-jitsi-plein' : ''}`}
-        style={{ width: '100%', height: hauteur, minHeight: 420, borderRadius: 12, overflow: 'hidden', background: '#111827' }} />
+      {!pleinEcran && (
+        <div className="salle-barre" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+          <button type="button" onClick={basculerPleinEcran} className="btn secondary" style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+            <Maximize2 size={14} /> Plein écran
+          </button>
+        </div>
+      )}
+      <div ref={cadre} className={`salle-jitsi${pleinEcran || plein ? ' salle-jitsi-plein' : ''}`}
+        style={{ position: 'relative', width: '100%', height: hauteur, minHeight: 420, borderRadius: 12, overflow: 'hidden', background: '#111827' }}>
+        <div ref={conteneur} style={{ width: '100%', height: '100%' }} />
+        {plein && !pleinEcran && (
+          <button type="button" onClick={basculerPleinEcran} className="salle-quitter-plein" title="Quitter le plein écran (Échap)"
+            style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 2, display: 'inline-flex', alignItems: 'center', gap: 6,
+              padding: '6px 12px', borderRadius: 20, border: 'none', cursor: 'pointer', fontSize: 12, fontWeight: 700,
+              background: 'rgba(17,24,39,.75)', color: 'white' }}>
+            <Minimize2 size={13} /> Quitter le plein écran
+          </button>
+        )}
+      </div>
     </>
   )
 }
