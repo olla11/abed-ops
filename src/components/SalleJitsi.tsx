@@ -15,21 +15,24 @@ const BOUTONS_COMMUNS = [
   'tileview', 'toggle-camera', 'select-background', 'noisesuppression', 'settings', 'fullscreen', 'hangup',
 ]
 
+// Un seul chargement du script 8x8 pour toute la page, même si la salle
+// s'initialise plusieurs fois (deux balises concurrentes faisaient échouer
+// le second chargement).
+let chargement: Promise<void> | null = null
 function chargerScript(appId: string): Promise<void> {
   if (window.JitsiMeetExternalAPI) return Promise.resolve()
-  return new Promise((resolve, reject) => {
+  if (chargement) return chargement
+  chargement = new Promise<void>((resolve, reject) => {
     const s = document.createElement('script')
     s.src = `https://8x8.vc/${appId}/external_api.js`
     s.async = true
     s.onload = () => resolve()
-    s.onerror = () => reject(new Error('Chargement de 8x8 impossible'))
+    s.onerror = () => { chargement = null; s.remove(); reject(new Error('Chargement de 8x8 impossible')) }
     document.head.appendChild(s)
   })
+  return chargement
 }
 
-// direct : la personne est déjà entrée dans cette réunion → pas d'écran
-// d'avant réunion au retour. idReunion : sert au modérateur pour faire
-// entrer automatiquement les personnes déjà admises.
 export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string; direct?: boolean; idReunion?: string }
 
 // pleinEcran : la salle occupe tout l'écran visible (page des invités
@@ -141,12 +144,31 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
         api.current.addListener('participantJoined', (e: any) => { if (e?.displayName) admission('entre', e.displayName) })
       }
       api.current.addListener('readyToClose', () => onQuitter())
-    }).catch(() => setErreur('Impossible de charger la visioconférence. Vérifiez votre connexion internet et réessayez.'))
+    }).catch(e => {
+      console.error('[ABEDMeet] ouverture de la salle impossible :', e)
+      setErreur('Impossible de charger la visioconférence. Vérifiez votre connexion internet et réessayez.')
+    })
+
+    // Quitter la page (navigation dans My ABED, fermeture de l'onglet) doit
+    // couper la réunion : on raccroche avant de détruire la salle, puis on
+    // retire l'iframe — sinon le son de la réunion pouvait continuer en
+    // arrière-plan (icône haut-parleur sur l'onglet).
+    const element = conteneur.current
+    const quitterSalle = () => {
+      const a = api.current
+      api.current = null
+      if (a) {
+        try { a.executeCommand?.('hangup') } catch { /* déjà fermée */ }
+        try { a.dispose?.() } catch { /* déjà détruite */ }
+      }
+      element?.replaceChildren()
+    }
+    window.addEventListener('pagehide', quitterSalle)
 
     return () => {
       annule = true
-      api.current?.dispose?.()
-      api.current = null
+      window.removeEventListener('pagehide', quitterSalle)
+      quitterSalle()
     }
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, [acces.jwt])
