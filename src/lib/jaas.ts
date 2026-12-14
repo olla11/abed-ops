@@ -1,4 +1,4 @@
-import { createSign, createHash, randomBytes } from 'crypto'
+import { createSign, createHash, randomBytes, createPrivateKey, type KeyObject } from 'crypto'
 import type { SupabaseClient } from '@supabase/supabase-js'
 
 // Visioconférence via 8x8 JaaS (Jitsi as a Service). Les réunions s'affichent
@@ -16,12 +16,40 @@ import type { SupabaseClient } from '@supabase/supabase-js'
 export const DOMAINE_JAAS = '8x8.vc'
 
 export function configJaas() {
-  const appId = process.env.JAAS_APP_ID?.trim()
-  const keyId = process.env.JAAS_KEY_ID?.trim()
-  // Collée dans Vercel, la clé garde parfois des « \n » littéraux.
-  const privateKey = process.env.JAAS_PRIVATE_KEY?.replace(/\\n/g, '\n').trim()
+  const appId = nettoyer(process.env.JAAS_APP_ID)
+  const keyId = nettoyer(process.env.JAAS_KEY_ID)
+  const privateKey = process.env.JAAS_PRIVATE_KEY?.trim()
   if (!appId || !keyId || !privateKey) return null
   return { appId, keyId, privateKey }
+}
+
+function nettoyer(v: string | undefined) {
+  return v?.trim().replace(/^["']|["']$/g, '').trim() || undefined
+}
+
+export class CleJaasInvalide extends Error {}
+
+// La clé privée collée dans Vercel arrive souvent abîmée : guillemets
+// autour, « \n » littéraux, retours à la ligne transformés en espaces, ou
+// seulement le bloc base64 sans les lignes BEGIN/END. On reconstruit un PEM
+// propre (lignes de 64 caractères) puis on essaie PKCS#8 et PKCS#1.
+let cleEnCache: { brute: string; cle: KeyObject } | null = null
+function lireClePrivee(brute: string): KeyObject {
+  if (cleEnCache?.brute === brute) return cleEnCache.cle
+  const texte = brute.replace(/^["']|["']$/g, '').replace(/\\r/g, '').replace(/\\n/g, '\n')
+  const essais: string[] = [texte]
+  const type = /BEGIN RSA PRIVATE KEY/.test(texte) ? 'RSA PRIVATE KEY' : /BEGIN PRIVATE KEY/.test(texte) ? 'PRIVATE KEY' : null
+  const corps = texte.replace(/-----(BEGIN|END)[^-]*-----/g, '').replace(/[^A-Za-z0-9+/=]/g, '')
+  const lignes = corps.match(/.{1,64}/g)?.join('\n') ?? ''
+  for (const t of type ? [type] : ['PRIVATE KEY', 'RSA PRIVATE KEY']) essais.push(`-----BEGIN ${t}-----\n${lignes}\n-----END ${t}-----\n`)
+  for (const pem of essais) {
+    try {
+      const cle = createPrivateKey(pem)
+      cleEnCache = { brute, cle }
+      return cle
+    } catch { /* essai suivant */ }
+  }
+  throw new CleJaasInvalide('Clé privée 8x8 (JAAS_PRIVATE_KEY) illisible')
 }
 
 export function quotaMensuel(): number {
@@ -70,7 +98,7 @@ export function jetonJaas(salle: string, u: UtilisateurJaas, dureeSecondes = 4 *
     },
   }
   const corps = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(payload))}`
-  const signature = createSign('RSA-SHA256').update(corps).sign(cfg.privateKey)
+  const signature = createSign('RSA-SHA256').update(corps).sign(lireClePrivee(cfg.privateKey))
   return `${corps}.${base64url(signature)}`
 }
 

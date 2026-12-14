@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
-import { configJaas, jetonJaas, fenetreOuverte, verifierQuota } from '@/lib/jaas'
+import { configJaas, jetonJaas, fenetreOuverte, verifierQuota, CleJaasInvalide } from '@/lib/jaas'
 import { ROLES_ADMIN_REUNIONS } from '@/lib/reunions'
 
 // POST — accès d'un membre de My ABED à la salle : organisateur, invités
@@ -36,7 +36,16 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
 
   const nom = `${moi.prenoms ?? ''} ${moi.nom ?? ''}`.trim()
   const moderateur = estOrganisateur || estAdmin
-  const jwt = jetonJaas(reunion.salle, { id: user.id, nom, email: moi.email, avatar: moi.avatar_url, moderateur })
+  let jwt: string
+  try {
+    jwt = jetonJaas(reunion.salle, { id: user.id, nom, email: moi.email, avatar: moi.avatar_url, moderateur })
+  } catch (e) {
+    console.error('[reunions/jeton]', e)
+    const msg = e instanceof CleJaasInvalide
+      ? 'La clé 8x8 enregistrée dans Vercel (JAAS_PRIVATE_KEY) est illisible. Recollez tout le contenu du fichier .pk, lignes BEGIN et END comprises, puis redéployez.'
+      : 'Impossible de préparer l\'accès à la salle.'
+    return NextResponse.json({ error: msg }, { status: 500 })
+  }
   await admin.from('reunion_presences').insert({ reunion_id: id, profile_id: user.id, nom, email: moi.email, externe: false })
 
   return NextResponse.json({ jwt, appId: cfg.appId, salle: reunion.salle, moderateur, salleAttente: reunion.salle_attente, nom })

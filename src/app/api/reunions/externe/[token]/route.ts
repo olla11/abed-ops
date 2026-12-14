@@ -60,7 +60,13 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ tok
   const quota = await verifierQuota(admin, id)
   if (!quota.ok) return NextResponse.json({ error: 'La réunion ne peut plus accueillir de nouveaux participants ce mois-ci. Contactez l\'organisateur.' }, { status: 429 })
 
-  const jwt = jetonJaas(r.salle, { id, nom: `${nom} (invité)`, email, moderateur: false })
+  let jwt: string
+  try {
+    jwt = jetonJaas(r.salle, { id, nom: `${nom} (invité)`, email, moderateur: false })
+  } catch (e) {
+    console.error('[reunions/externe]', e)
+    return NextResponse.json({ error: 'La salle n\'est pas disponible pour le moment. Prévenez l\'organisateur.' }, { status: 500 })
+  }
   await admin.from('reunion_presences').insert({ reunion_id: r.id, profile_id: null, nom, email, externe: true })
   return NextResponse.json({ jwt, appId: cfg.appId, salle: r.salle, moderateur: false, salleAttente: r.salle_attente, nom })
 }
