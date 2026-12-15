@@ -92,11 +92,11 @@ export function jetonJaas(salle: string, u: UtilisateurJaas, dureeSecondes = 4 *
         moderator: u.moderateur ? 'true' : 'false',
         'hidden-from-recorder': 'false',
       },
-      // « recording » doit être actif pour que Jitsi affiche le bouton
-      // d'enregistrement, y compris l'enregistrement local (sur l'ordinateur).
-      // L'enregistrement dans le cloud 8x8 (payant) est désactivé côté salle
-      // (recordingService), voir SalleJitsi. Diffusion et appels : désactivés.
-      features: { livestreaming: 'false', recording: u.moderateur ? 'true' : 'false', transcription: 'false', 'outbound-call': 'false' },
+      // Enregistrement, diffusion, transcription et appels côté 8x8 :
+      // désactivés (payants — le bouton d'enregistrement de Jitsi renvoyait
+      // vers l'offre payante). L'enregistrement se fait dans My ABED, sur
+      // l'ordinateur de l'organisateur (voir SalleJitsi).
+      features: { livestreaming: 'false', recording: 'false', transcription: 'false', 'outbound-call': 'false' },
     },
   }
   const corps = `${base64url(JSON.stringify(header))}.${base64url(JSON.stringify(payload))}`

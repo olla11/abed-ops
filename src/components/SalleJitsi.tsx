@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, Minimize2, Smartphone, Globe } from 'lucide-react'
+import { Maximize2, Minimize2, Smartphone, Globe, Circle, Square } from 'lucide-react'
 
 // Salle de visioconférence 8x8 JaaS affichée dans My ABED (iframe pilotée par
 // l'API externe Jitsi). Le jeton (JWT) est obtenu côté serveur : il fixe le
@@ -53,6 +53,8 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
   // vrai plein écran du navigateur quand il est disponible, sinon la salle
   // recouvre toute la page (classe salle-jitsi-plein).
   const [plein, setPlein] = useState(false)
+  const enr = useEnregistrement(titre, api)
+  const { microCoupe, appliquerMicro } = enr
   const [pleinNatif, setPleinNatif] = useState(false)
 
   // Écran maintenu allumé pendant la réunion (la mise en veille du téléphone
@@ -126,17 +128,15 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
           // participant, caméra à partir du 15e.
           startAudioMuted: 8,
           startVideoMuted: 15,
-          // Enregistrement dans le navigateur, téléchargé sur l'ordinateur
-          // de la personne (rien n'est stocké chez 8x8 ni chez ABED).
-          localRecording: { disable: false, notifyAllParticipants: true },
-          // Pas d'enregistrement ni de diffusion dans le cloud 8x8 (payant) :
-          // le bouton « Enregistrer » ne propose que l'enregistrement local.
+          // Pas d'enregistrement ni de diffusion 8x8 (payant) : l'enregistrement
+          // se fait par le bouton « Enregistrer » de My ABED, au-dessus de la salle.
+          localRecording: { disable: true },
           recordingService: { enabled: false, sharingEnabled: false },
           fileRecordingsServiceEnabled: false,
           liveStreaming: { enabled: false },
           // Les invitations passent par My ABED, pas par Jitsi.
           disableInviteFunctions: true,
-          toolbarButtons: acces.moderateur ? [...BOUTONS_COMMUNS, 'recording', 'security'] : BOUTONS_COMMUNS,
+          toolbarButtons: acces.moderateur ? [...BOUTONS_COMMUNS, 'security'] : BOUTONS_COMMUNS,
         },
         interfaceConfigOverwrite: { MOBILE_APP_PROMO: false, SHOW_PROMOTIONAL_CLOSE_PAGE: false },
       })
@@ -160,6 +160,8 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
         api.current.addListener('participantJoined', (e: any) => { if (e?.displayName) admission('entre', e.displayName) })
       }
       api.current.addListener('readyToClose', () => onQuitter())
+      // Micro coupé dans la réunion = micro coupé dans l'enregistrement.
+      api.current.addListener('audioMuteStatusChanged', (e: any) => { microCoupe.current = !!e?.muted; appliquerMicro() })
     }).catch(e => {
       console.error('[ABEDMeet] ouverture de la salle impossible :', e)
       setErreur('Impossible de charger la visioconférence. Vérifiez votre connexion internet et réessayez.')
@@ -206,7 +208,9 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
         }
       `}</style>
       {!pleinEcran && (
-        <div className="salle-barre" style={{ justifyContent: 'flex-end', marginBottom: 8 }}>
+        <div className="salle-barre" style={{ justifyContent: 'flex-end', alignItems: 'center', gap: 8, marginBottom: 8 }}>
+          {enr.message && <span style={{ fontSize: 12, color: enr.message.erreur ? '#b91c1c' : '#166534', marginRight: 'auto' }}>{enr.message.texte}</span>}
+          {acces.moderateur && enr.disponible && <BoutonEnregistrer enr={enr} />}
           <button type="button" onClick={basculerPleinEcran} className="btn secondary" style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
             <Maximize2 size={14} /> Plein écran
           </button>
@@ -215,6 +219,9 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
       <div ref={cadre} className={`salle-jitsi${pleinEcran || plein ? ' salle-jitsi-plein' : ''}`}
         style={{ position: 'relative', width: '100%', height: hauteur, minHeight: 420, borderRadius: 12, overflow: 'hidden', background: '#111827' }}>
         <div ref={conteneur} style={{ width: '100%', height: '100%' }} />
+        {plein && !pleinEcran && enr.actif && (
+          <div className="salle-quitter-plein" style={{ position: 'absolute', top: 10, right: 12, zIndex: 2 }}><BoutonEnregistrer enr={enr} /></div>
+        )}
         {plein && !pleinEcran && (
           <button type="button" onClick={basculerPleinEcran} className="salle-quitter-plein" title="Quitter le plein écran (Échap)"
             style={{ position: 'absolute', top: 10, left: '50%', transform: 'translateX(-50%)', zIndex: 2, display: 'inline-flex', alignItems: 'center', gap: 6,
@@ -225,6 +232,128 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
         )}
       </div>
     </>
+  )
+}
+
+// ── Enregistrement dans My ABED (gratuit, sur l'ordinateur) ──
+// Capture de l'onglet de la réunion (image + son des participants) via le
+// partage d'écran du navigateur, mélangée avec le micro de l'organisateur
+// (sa propre voix ne sort pas par les haut-parleurs de l'onglet), puis
+// téléchargée en vidéo à l'arrêt. Rien ne passe par 8x8 ni par ABED.
+type Enregistrement = ReturnType<typeof useEnregistrement>
+
+function useEnregistrement(titre: string, api: React.MutableRefObject<any>) {
+  const [actif, setActif] = useState(false)
+  const [secondes, setSecondes] = useState(0)
+  const [message, setMessage] = useState<{ texte: string; erreur?: boolean } | null>(null)
+  const [disponible, setDisponible] = useState(false)
+  const enregistreur = useRef<MediaRecorder | null>(null)
+  const flux = useRef<MediaStream[]>([])
+  const contexte = useRef<AudioContext | null>(null)
+  const gainMicro = useRef<GainNode | null>(null)
+  const microCoupe = useRef(false)
+  const morceaux = useRef<Blob[]>([])
+
+  useEffect(() => {
+    setDisponible(!!navigator.mediaDevices?.getDisplayMedia && typeof MediaRecorder !== 'undefined' && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
+  }, [])
+  useEffect(() => {
+    if (!actif) return
+    const t = setInterval(() => setSecondes(s => s + 1), 1000)
+    return () => clearInterval(t)
+  }, [actif])
+  // Quitter la salle en cours d'enregistrement : le fichier est quand même enregistré.
+  useEffect(() => () => { if (enregistreur.current?.state === 'recording') enregistreur.current.stop() }, [])
+
+  function appliquerMicro() {
+    if (gainMicro.current) gainMicro.current.gain.value = microCoupe.current ? 0 : 1
+  }
+
+  function liberer() {
+    flux.current.forEach(f => f.getTracks().forEach(t => t.stop()))
+    flux.current = []
+    contexte.current?.close().catch(() => {})
+    contexte.current = null
+    gainMicro.current = null
+  }
+
+  async function demarrer() {
+    setMessage(null)
+    let ecran: MediaStream
+    try {
+      ecran = await navigator.mediaDevices.getDisplayMedia({
+        video: { frameRate: 15 }, audio: true,
+        // Chrome / Edge / Opera : propose directement cet onglet, avec son son.
+        preferCurrentTab: true, selfBrowserSurface: 'include', systemAudio: 'include',
+      } as any)
+    } catch {
+      setMessage({ texte: 'Enregistrement annulé.', erreur: true })
+      return
+    }
+    let micro: MediaStream | null = null
+    try { micro = await navigator.mediaDevices.getUserMedia({ audio: { echoCancellation: true, noiseSuppression: true } }) } catch { /* sans micro */ }
+
+    const ctx = new AudioContext()
+    const sortie = ctx.createMediaStreamDestination()
+    if (ecran.getAudioTracks().length) ctx.createMediaStreamSource(new MediaStream(ecran.getAudioTracks())).connect(sortie)
+    if (micro) {
+      const g = ctx.createGain()
+      ctx.createMediaStreamSource(micro).connect(g).connect(sortie)
+      gainMicro.current = g
+      appliquerMicro()
+    }
+    contexte.current = ctx
+    flux.current = [ecran, ...(micro ? [micro] : [])]
+
+    const types = ['video/webm;codecs=vp9,opus', 'video/webm;codecs=vp8,opus', 'video/webm']
+    const mimeType = types.find(t => MediaRecorder.isTypeSupported(t)) ?? ''
+    const rec = new MediaRecorder(new MediaStream([...ecran.getVideoTracks(), ...sortie.stream.getAudioTracks()]), mimeType ? { mimeType } : undefined)
+    morceaux.current = []
+    rec.ondataavailable = e => { if (e.data.size) morceaux.current.push(e.data) }
+    rec.onstop = () => {
+      const blob = new Blob(morceaux.current, { type: 'video/webm' })
+      const date = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
+      const nom = `ABEDMeet-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50)}-${date}.webm`
+      const url = URL.createObjectURL(blob)
+      const a = document.createElement('a')
+      a.href = url; a.download = nom; a.click()
+      setTimeout(() => URL.revokeObjectURL(url), 60000)
+      liberer()
+      setActif(false)
+      setMessage({ texte: `Enregistrement téléchargé : ${nom}` })
+      try { api.current?.executeCommand('sendChatMessage', "⏹ L'enregistrement de la réunion est terminé.") } catch { /* ignore */ }
+    }
+    // « Arrêter le partage » dans la barre du navigateur arrête aussi l'enregistrement.
+    ecran.getVideoTracks()[0]?.addEventListener('ended', () => { if (rec.state === 'recording') rec.stop() })
+    rec.start(1000)
+    enregistreur.current = rec
+    setSecondes(0)
+    setActif(true)
+    if (!ecran.getAudioTracks().length) setMessage({ texte: 'Attention : le son des participants n\'est pas capturé. Arrêtez, puis choisissez « Cet onglet » et cochez « Partager le son de l\'onglet ».', erreur: true })
+    // Transparence : les participants sont prévenus dans la discussion.
+    try { api.current?.executeCommand('sendChatMessage', "🔴 L'organisateur a démarré l'enregistrement de la réunion.") } catch { /* ignore */ }
+  }
+
+  function arreter() {
+    if (enregistreur.current?.state === 'recording') enregistreur.current.stop()
+  }
+
+  return { actif, secondes, message, disponible, demarrer, arreter, microCoupe, appliquerMicro }
+}
+
+function BoutonEnregistrer({ enr }: { enr: Enregistrement }) {
+  const mm = String(Math.floor(enr.secondes / 60)).padStart(2, '0')
+  const ss = String(enr.secondes % 60).padStart(2, '0')
+  return enr.actif ? (
+    <button type="button" onClick={enr.arreter} title="Arrêter et télécharger l'enregistrement"
+      style={{ display: 'inline-flex', alignItems: 'center', gap: 7, padding: '7px 14px', borderRadius: 8, border: 'none', cursor: 'pointer', fontSize: 12.5, fontWeight: 700, background: '#dc2626', color: 'white' }}>
+      <Square size={12} fill="white" /> Arrêter · {mm}:{ss}
+    </button>
+  ) : (
+    <button type="button" onClick={enr.demarrer} className="btn secondary" title="Enregistrer la réunion sur cet ordinateur"
+      style={{ fontSize: 12.5, display: 'inline-flex', alignItems: 'center', gap: 6 }}>
+      <Circle size={12} fill="#dc2626" color="#dc2626" /> Enregistrer
+    </button>
   )
 }
 
