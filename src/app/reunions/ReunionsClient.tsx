@@ -180,7 +180,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
   }
 
   return (
-    <div style={{ maxWidth: 1040 }}>
+    <div>
       <style>{`
         .rl-ligne { display: flex; align-items: center; gap: 16px; padding: 14px 18px; text-decoration: none; color: inherit; border-bottom: 1px solid #f3f4f6; }
         .rl-ligne:last-child { border-bottom: none; }

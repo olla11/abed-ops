@@ -143,7 +143,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   const peutGerer = gestion && !r.annulee && !terminee
 
   return (
-    <div style={{ maxWidth: 1040 }}>
+    <div>
       <style>{`
         .rd-grille { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
         .rd-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }

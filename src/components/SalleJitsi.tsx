@@ -1,6 +1,6 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
-import { Maximize2, Minimize2 } from 'lucide-react'
+import { Maximize2, Minimize2, Smartphone, Globe } from 'lucide-react'
 
 // Salle de visioconférence 8x8 JaaS affichée dans My ABED (iframe pilotée par
 // l'API externe Jitsi). Le jeton (JWT) est obtenu côté serveur : il fixe le
@@ -38,7 +38,7 @@ export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur
 // pleinEcran : la salle occupe tout l'écran visible (page des invités
 // externes). Sur téléphone, c'est toujours le cas : sinon l'en-tête My ABED,
 // la barre du bas et la barre du navigateur cachaient les boutons de Jitsi.
-export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150px)', pleinEcran = false }: {
+function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150px)', pleinEcran = false }: {
   acces: AccesSalle
   titre: string
   onQuitter: () => void
@@ -54,6 +54,22 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
   // recouvre toute la page (classe salle-jitsi-plein).
   const [plein, setPlein] = useState(false)
   const [pleinNatif, setPleinNatif] = useState(false)
+
+  // Écran maintenu allumé pendant la réunion (la mise en veille du téléphone
+  // coupait la visio) ; redemandé au retour sur l'onglet, car le navigateur
+  // le relâche dès que la page est masquée.
+  useEffect(() => {
+    let verrou: any = null
+    const demander = async () => {
+      try { if (document.visibilityState === 'visible') verrou = await (navigator as any).wakeLock?.request('screen') } catch { /* non pris en charge */ }
+    }
+    demander()
+    document.addEventListener('visibilitychange', demander)
+    return () => {
+      document.removeEventListener('visibilitychange', demander)
+      try { verrou?.release?.() } catch { /* ignore */ }
+    }
+  }, [])
 
   useEffect(() => {
     function surChangement() {
@@ -209,5 +225,65 @@ export default function SalleJitsi({ acces, titre, onQuitter, hauteur = 'calc(10
         )}
       </div>
     </>
+  )
+}
+
+// ── Téléphone : choix entre le navigateur et l'application Jitsi Meet ──
+// Une page web ne peut pas continuer une visio en arrière-plan ni afficher
+// une mini-fenêtre par-dessus les autres applications (Android et iPhone
+// coupent souvent caméra et micro dès qu'on quitte le navigateur).
+// L'application gratuite Jitsi Meet — même système que 8x8 — le permet :
+// on lui passe la salle et le jeton d'accès, la personne arrive directement
+// dans la réunion, sous son nom.
+function estTelephone() {
+  if (typeof navigator === 'undefined') return false
+  return /Android|iPhone|iPad|iPod/i.test(navigator.userAgent)
+}
+function estIos() {
+  return typeof navigator !== 'undefined' && /iPhone|iPad|iPod/i.test(navigator.userAgent)
+}
+
+export default function SalleJitsi(props: {
+  acces: AccesSalle
+  titre: string
+  onQuitter: () => void
+  hauteur?: string
+  pleinEcran?: boolean
+}) {
+  const [mode, setMode] = useState<'choix' | 'navigateur'>('choix')
+  const [telephone, setTelephone] = useState<boolean | null>(null)
+  useEffect(() => { setTelephone(estTelephone()) }, [])
+
+  if (telephone === null) return null
+  if (!telephone || mode === 'navigateur') return <SalleNavigateur {...props} />
+
+  const { acces } = props
+  const lienApp = `org.jitsi.meet://8x8.vc/${acces.appId}/${acces.salle}?jwt=${encodeURIComponent(acces.jwt)}`
+  const store = estIos()
+    ? 'https://apps.apple.com/app/jitsi-meet/id1165103905'
+    : 'https://play.google.com/store/apps/details?id=org.jitsi.meet'
+
+  return (
+    <div className="card" style={{ maxWidth: 460, margin: '0 auto', padding: '24px 20px' }}>
+      <h2 style={{ fontSize: 18, margin: '0 0 6px', color: '#111827' }}>Rejoindre « {props.titre} »</h2>
+      <p style={{ fontSize: 13.5, color: '#6b7280', margin: '0 0 18px', lineHeight: 1.5 }}>Sur téléphone, choisissez comment participer.</p>
+
+      <a href={lienApp} className="btn" style={{ width: '100%', justifyContent: 'center', padding: '14px 16px', fontSize: 15, textDecoration: 'none', marginBottom: 6 }}>
+        <Smartphone size={18} /> Ouvrir dans l&apos;application Jitsi Meet
+      </a>
+      <p style={{ fontSize: 12, color: '#6b7280', margin: '0 0 6px', lineHeight: 1.5 }}>
+        <strong>Recommandé :</strong>{' '}{"la réunion continue quand vous quittez l'écran, avec une mini-fenêtre comme Teams."}
+      </p>
+      <p style={{ fontSize: 12, color: '#9ca3af', margin: '0 0 18px' }}>
+        Pas encore l&apos;application ? <a href={store} target="_blank" rel="noopener noreferrer" style={{ color: 'var(--abed-green)', fontWeight: 600 }}>Installer Jitsi Meet (gratuit)</a>, puis revenez ici.
+      </p>
+
+      <button onClick={() => setMode('navigateur')} className="btn secondary" style={{ width: '100%', justifyContent: 'center', padding: '12px 16px', fontSize: 14 }}>
+        <Globe size={16} /> Continuer dans le navigateur
+      </button>
+      <p style={{ fontSize: 12, color: '#9ca3af', margin: '6px 0 0', lineHeight: 1.5 }}>
+        Sans installation, mais la réunion peut se couper si vous changez d&apos;application.
+      </p>
+    </div>
   )
 }
