@@ -1,5 +1,7 @@
 'use client'
 import { useRouter } from 'next/navigation'
+import DecorFete from './DecorFete'
+import { feteActive } from '@/lib/fetes'
 import { BarChart2, Plane, CreditCard, Palmtree, Users, Settings, Clock, Bell, FileText, ClipboardList, Scale, ChevronRight, FileSignature, MapPin, Award, type LucideIcon } from 'lucide-react'
 import { NOM_CLUB, DISTINCTION_LABELS, type Distinction } from '@/lib/dons'
 import { useTranslations } from 'next-intl'
@@ -102,6 +104,10 @@ export default function AccueilClient({ prenom, role, roleLabel, fonction, omEnC
                  : h < 21  ? { text: t('evening'),          sub: t('eveningSub') }
                  :           { text: t('night'),             sub: t('nightSub') }
 
+  // Période de fête (Noël, Nouvel An, 8 mars, 1er mai, 1er août…) : la
+  // bannière change de décor et de phrases, et les badges s'effacent.
+  const fete = feteActive()
+
   const stats = [
     { Icon: Plane,      label: t('missionsInProgress'), value: omEnCours,       href: '/missions/en-cours', color: '#1e40af', bg: '#dbeafe' },
     { Icon: CreditCard, label: t('pendingPayments'),    value: demandesEnCours, href: '/demandes',          color: '#6d28d9', bg: '#ede9fe' },
@@ -112,20 +118,21 @@ export default function AccueilClient({ prenom, role, roleLabel, fonction, omEnC
   return (
     <main className="page-container">
       <div className="hero-accueil" style={{
-        background: 'linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)',
+        background: fete?.fond ?? 'linear-gradient(135deg, #064e3b 0%, #065f46 60%, #047857 100%)',
         borderRadius: 20, padding: '40px 48px', marginBottom: 32, position: 'relative', overflow: 'hidden', width: '100%',
       }}>
+        {fete && <DecorFete decor={fete.decor} annee={fete.annee} />}
         <div style={{ position: 'absolute', top: 0, right: 0, width: 180, height: 180, borderRadius: '50%', background: 'rgba(255,255,255,0.05)', transform: 'translate(30%, -30%)' }} />
         <div style={{ position: 'absolute', bottom: 0, right: 80, width: 120, height: 120, borderRadius: '50%', background: 'rgba(255,255,255,0.04)', transform: 'translateY(40%)' }} />
         <div style={{ position: 'relative', zIndex: 1 }}>
           <p style={{ color: 'rgba(255,255,255,0.7)', fontSize: 14, margin: '0 0 6px', fontWeight: 500 }}>
-            {greeting.text},
+            {fete ? fete.salutation : greeting.text},
           </p>
           <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap', margin: '0 0 8px' }}>
             <h1 style={{ color: 'white', fontSize: 32, fontWeight: 900, margin: 0, letterSpacing: -0.5 }}>
               {prenom || 'Bienvenue'}
             </h1>
-            {badgeActif && (
+            {badgeActif && !fete && (
               <button
                 onClick={() => router.push('/badge')}
                 title="Le badgeage bureau est activé pour vous"
@@ -139,7 +146,7 @@ export default function AccueilClient({ prenom, role, roleLabel, fonction, omEnC
                 <MapPin size={11} /> Badgeage actif
               </button>
             )}
-            <button
+            {!fete && <button
               onClick={() => router.push(membreHeritage ? '/abed-heritage' : '/dons')}
               title={membreHeritage ? `Vous faites partie d'${NOM_CLUB}` : `Découvrir ${NOM_CLUB} et le tableau d'honneur`}
               style={{
@@ -154,10 +161,10 @@ export default function AccueilClient({ prenom, role, roleLabel, fonction, omEnC
               {membreHeritage
                 ? `${NOM_CLUB}${distinctionHeritage ? ` · ${DISTINCTION_LABELS[distinctionHeritage]}` : ''}`
                 : `Rejoindre ${NOM_CLUB}`}
-            </button>
+            </button>}
           </div>
-          <p style={{ color: 'rgba(255,255,255,0.75)', fontSize: 14, margin: '0 0 4px' }}>
-            {greeting.sub}
+          <p style={{ color: 'rgba(255,255,255,0.85)', fontSize: 14, margin: '0 0 4px', maxWidth: fete ? 'min(560px, calc(100% - 200px))' : undefined }} className={fete ? 'fete-message' : undefined}>
+            {fete ? fete.message : greeting.sub}
           </p>
           <p style={{ color: 'rgba(255,255,255,0.5)', fontSize: 13, margin: 0, fontStyle: 'italic' }}>
             {fonction ? fonction : roleLabel}
