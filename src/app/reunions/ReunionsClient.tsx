@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock } from 'lucide-react'
+import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock, Sparkles } from 'lucide-react'
 
 export type ReunionListe = {
   id: string; titre: string; debut: string; duree_minutes: number; annulee: boolean; organisateur_id: string
@@ -132,6 +132,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
   const [invites, setInvites] = useState<Set<string>>(new Set())
   const [externes, setExternes] = useState('')
   const [salleAttente, setSalleAttente] = useState(true)
+  const [rapportIa, setRapportIa] = useState(false)
   const [envoi, setEnvoi] = useState(false)
   const [erreur, setErreur] = useState('')
   const [demandeEmails, setDemandeEmails] = useState<{ internes: number; externes: number } | null>(null)
@@ -154,7 +155,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
     return [...new Set(externes.split(/[\s,;]+/).map(e => e.trim().toLowerCase()).filter(Boolean))]
   }
   function ouvrirFormulaire() {
-    setTitre(''); setDescription(''); setDebut(prochaineDemiHeure()); setDuree(60); setInvites(new Set()); setExternes(''); setSalleAttente(true); setErreur('')
+    setTitre(''); setDescription(''); setDebut(prochaineDemiHeure()); setDuree(60); setInvites(new Set()); setExternes(''); setSalleAttente(true); setRapportIa(false); setErreur('')
     setFormOuvert(true)
   }
   function demanderCreation() {
@@ -171,7 +172,7 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
     setEnvoi(true)
     const res = await fetch('/api/reunions', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titre, description, debut, duree_minutes: duree, participants: [...invites], externes: emailsExternes(), salle_attente: salleAttente, envoyer_emails: envoyerEmails }),
+      body: JSON.stringify({ titre, description, debut, duree_minutes: duree, participants: [...invites], externes: emailsExternes(), salle_attente: salleAttente, rapport_ia: rapportIa, envoyer_emails: envoyerEmails }),
     })
     const j = await res.json().catch(() => ({}))
     setEnvoi(false)
@@ -284,6 +285,10 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
                 <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', color: '#374151' }}>
                   <input type="checkbox" checked={salleAttente} onChange={e => setSalleAttente(e.target.checked)} style={{ marginTop: 2 }} />
                   <span><Lock size={12} style={{ verticalAlign: -1 }} /> Salle d&apos;attente pour les externes <span style={{ color: '#9ca3af' }}>(1re entrée seulement)</span></span>
+                </label>
+                <label style={{ display: 'flex', alignItems: 'flex-start', gap: 8, fontSize: 13, cursor: 'pointer', color: '#374151' }}>
+                  <input type="checkbox" checked={rapportIa} onChange={e => setRapportIa(e.target.checked)} style={{ marginTop: 2 }} />
+                  <span><Sparkles size={12} style={{ verticalAlign: -1, color: '#7c3aed' }} /> <strong>Rapport IA</strong> <span style={{ color: '#9ca3af' }}>— en enregistrant la réunion, l&apos;IA rédige le compte rendu (résumé, décisions, actions)</span></span>
                 </label>
               </div>
               <div>

@@ -41,6 +41,12 @@ export default async function ReunionPage({ params }: { params: Promise<{ id: st
         salle_attente: reunion.salle_attente, annulee: reunion.annulee,
         organisateur: reunion.organisateur ? `${(reunion.organisateur as any).prenoms} ${(reunion.organisateur as any).nom}` : '—',
         organisateur_id: reunion.organisateur_id,
+        rapport_ia: reunion.rapport_ia,
+        rapport_statut: reunion.rapport_statut,
+        rapport: reunion.rapport,
+        rapport_erreur: reunion.rapport_erreur,
+        rapport_genere_le: reunion.rapport_genere_le,
+        rapport_traductions: reunion.rapport_traductions ?? {},
         lien: gestion && reunion.lien_externe_token ? lienExterne(reunion.lien_externe_token) : null,
         lien_actif: reunion.lien_externe_actif,
       }}

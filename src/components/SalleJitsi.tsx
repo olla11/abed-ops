@@ -1,6 +1,7 @@
 'use client'
 import { useEffect, useRef, useState } from 'react'
 import { Maximize2, Minimize2, Smartphone, Globe, Circle, Square } from 'lucide-react'
+import { envoyerPourRapport } from '@/lib/rapport-client'
 
 // Salle de visioconférence 8x8 JaaS affichée dans My ABED (iframe pilotée par
 // l'API externe Jitsi). Le jeton (JWT) est obtenu côté serveur : il fixe le
@@ -33,7 +34,7 @@ function chargerScript(appId: string): Promise<void> {
   return chargement
 }
 
-export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string; direct?: boolean; idReunion?: string }
+export type AccesSalle = { jwt: string; appId: string; salle: string; moderateur: boolean; salleAttente: boolean; nom: string; direct?: boolean; idReunion?: string; rapportIa?: boolean }
 
 // pleinEcran : la salle occupe tout l'écran visible (page des invités
 // externes). Sur téléphone, c'est toujours le cas : sinon l'en-tête My ABED,
@@ -53,7 +54,7 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
   // vrai plein écran du navigateur quand il est disponible, sinon la salle
   // recouvre toute la page (classe salle-jitsi-plein).
   const [plein, setPlein] = useState(false)
-  const enr = useEnregistrement(titre, api)
+  const enr = useEnregistrement(titre, api, acces)
   const { microCoupe, appliquerMicro } = enr
   const [pleinNatif, setPleinNatif] = useState(false)
 
@@ -242,7 +243,7 @@ function SalleNavigateur({ acces, titre, onQuitter, hauteur = 'calc(100vh - 150p
 // téléchargée en vidéo à l'arrêt. Rien ne passe par 8x8 ni par ABED.
 type Enregistrement = ReturnType<typeof useEnregistrement>
 
-function useEnregistrement(titre: string, api: React.MutableRefObject<any>) {
+function useEnregistrement(titre: string, api: React.MutableRefObject<any>, acces: AccesSalle) {
   const [actif, setActif] = useState(false)
   const [secondes, setSecondes] = useState(0)
   const [message, setMessage] = useState<{ texte: string; erreur?: boolean } | null>(null)
@@ -253,6 +254,10 @@ function useEnregistrement(titre: string, api: React.MutableRefObject<any>) {
   const gainMicro = useRef<GainNode | null>(null)
   const microCoupe = useRef(false)
   const morceaux = useRef<Blob[]>([])
+  // Rapport IA activé : le son seul est aussi enregistré (léger, ~11 Mo/h)
+  // puis envoyé automatiquement à l'arrêt pour la rédaction du compte rendu.
+  const enregistreurSon = useRef<MediaRecorder | null>(null)
+  const morceauxSon = useRef<Blob[]>([])
 
   useEffect(() => {
     setDisponible(!!navigator.mediaDevices?.getDisplayMedia && typeof MediaRecorder !== 'undefined' && !/Android|iPhone|iPad|iPod/i.test(navigator.userAgent))
@@ -310,7 +315,29 @@ function useEnregistrement(titre: string, api: React.MutableRefObject<any>) {
     const rec = new MediaRecorder(new MediaStream([...ecran.getVideoTracks(), ...sortie.stream.getAudioTracks()]), mimeType ? { mimeType } : undefined)
     morceaux.current = []
     rec.ondataavailable = e => { if (e.data.size) morceaux.current.push(e.data) }
+    if (acces.rapportIa && acces.idReunion) {
+      const typesSon = ['audio/webm;codecs=opus', 'audio/webm', 'audio/ogg;codecs=opus']
+      const mimeSon = typesSon.find(t => MediaRecorder.isTypeSupported(t))
+      if (mimeSon) {
+        const recSon = new MediaRecorder(new MediaStream(sortie.stream.getAudioTracks()), { mimeType: mimeSon, audioBitsPerSecond: 24000 })
+        morceauxSon.current = []
+        recSon.ondataavailable = e => { if (e.data.size) morceauxSon.current.push(e.data) }
+        recSon.onstop = async () => {
+          const son = new Blob(morceauxSon.current, { type: mimeSon.split(';')[0] })
+          setMessage({ texte: 'Envoi du son à l\'IA pour le compte rendu…' })
+          try {
+            await envoyerPourRapport(acces.idReunion!, son, mimeSon)
+            setMessage({ texte: 'Le compte rendu IA est en cours de rédaction : il apparaîtra sur la page de la réunion d\'ici quelques minutes.' })
+          } catch (e) {
+            setMessage({ texte: `Compte rendu IA : ${(e as Error).message}`, erreur: true })
+          }
+        }
+        recSon.start(5000)
+        enregistreurSon.current = recSon
+      }
+    }
     rec.onstop = () => {
+      if (enregistreurSon.current?.state === 'recording') enregistreurSon.current.stop()
       const blob = new Blob(morceaux.current, { type: 'video/webm' })
       const date = new Date().toISOString().slice(0, 16).replace(/[:T]/g, '-')
       const nom = `ABEDMeet-${titre.replace(/[^\p{L}\p{N}]+/gu, '-').replace(/^-|-$/g, '').slice(0, 50)}-${date}.webm`

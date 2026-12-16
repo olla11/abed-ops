@@ -38,6 +38,7 @@ export async function POST(req: NextRequest) {
     titre, description: description || null, debut, duree_minutes: duree,
     organisateur_id: user.id, salle: nouvelleSalle(),
     salle_attente: body?.salle_attente !== false,
+    rapport_ia: body?.rapport_ia === true,
     lien_externe_token: nouveauJetonLien(),
   }).select('*').single()
   if (error || !reunion) return NextResponse.json({ error: error?.message ?? 'Création impossible' }, { status: 400 })

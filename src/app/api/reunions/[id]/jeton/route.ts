@@ -52,5 +52,5 @@ export async function POST(_req: NextRequest, { params }: { params: Promise<{ id
     .select('id', { count: 'exact', head: true }).eq('reunion_id', id).eq('profile_id', user.id)
   await admin.from('reunion_presences').insert({ reunion_id: id, profile_id: user.id, nom, email: moi.email, externe: false, admis: true })
 
-  return NextResponse.json({ jwt, appId: cfg.appId, salle: reunion.salle, moderateur, salleAttente: reunion.salle_attente, nom, idReunion: id, direct: (entreesPrecedentes ?? 0) > 0 })
+  return NextResponse.json({ jwt, appId: cfg.appId, salle: reunion.salle, moderateur, salleAttente: reunion.salle_attente, nom, idReunion: id, direct: (entreesPrecedentes ?? 0) > 0, rapportIa: moderateur && !!reunion.rapport_ia })
 }

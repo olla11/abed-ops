@@ -67,6 +67,7 @@ export async function PATCH(req: NextRequest, { params }: { params: Promise<{ id
         maj.duree_minutes = duree
       }
       if (typeof body.salle_attente === 'boolean') maj.salle_attente = body.salle_attente
+      if (typeof body.rapport_ia === 'boolean') maj.rapport_ia = body.rapport_ia
       const { data: apres, error } = await admin.from('reunions').update(maj).eq('id', id).select('*').single()
       if (error || !apres) return NextResponse.json({ error: error?.message ?? 'Modification impossible' }, { status: 400 })
 

@@ -4,10 +4,14 @@ import Link from 'next/link'
 import { useRouter } from 'next/navigation'
 import { Video, Copy, Check, RefreshCw, Link2Off, Link2, Mail, Pencil, XCircle, MoreHorizontal, Lock, X } from 'lucide-react'
 import { ChoixMembres, ConfirmationEmails, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
+import RapportReunionBloc from './RapportReunionBloc'
+import type { RapportReunion } from '@/lib/rapport-types'
 
 type Detail = {
   id: string; titre: string; description: string | null; debut: string; debutSaisie: string; duree_minutes: number
   salle_attente: boolean; annulee: boolean; organisateur: string; organisateur_id: string; lien: string | null; lien_actif: boolean
+  rapport_ia: boolean; rapport_statut: 'en_cours' | 'pret' | 'erreur' | null; rapport: RapportReunion | null; rapport_erreur: string | null
+  rapport_genere_le: string | null; rapport_traductions: Record<string, RapportReunion>
 }
 type Presence = { id: string; profile_id: string | null; nom: string; email: string | null; externe: boolean; rejoint_le: string }
 
@@ -44,6 +48,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   const [debut, setDebut] = useState(r.debutSaisie)
   const [duree, setDuree] = useState(r.duree_minutes)
   const [salleAttente, setSalleAttente] = useState(r.salle_attente)
+  const [rapportIa, setRapportIa] = useState(r.rapport_ia)
   const [invites, setInvites] = useState<Set<string>>(new Set(participants.map(p => p.id)))
   const [occupe, setOccupe] = useState(false)
   const [demandeEmails, setDemandeEmails] = useState<number | null>(null)
@@ -135,7 +140,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   }
   async function enregistrer(envoyerEmails: boolean) {
     setDemandeEmails(null)
-    const ok = await action({ action: 'modifier', titre, description, debut, duree_minutes: duree, salle_attente: salleAttente, participants: [...invites], envoyer_emails: envoyerEmails },
+    const ok = await action({ action: 'modifier', titre, description, debut, duree_minutes: duree, salle_attente: salleAttente, rapport_ia: rapportIa, participants: [...invites], envoyer_emails: envoyerEmails },
       envoyerEmails ? 'Réunion mise à jour. Les invités concernés ont reçu un email.' : 'Réunion mise à jour.')
     if (ok) setEdition(false)
   }
@@ -204,6 +209,11 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
       {message && (
         <div style={{ fontSize: 13, fontWeight: 600, padding: '10px 14px', borderRadius: 10, marginBottom: 16, background: message.ok ? '#dcfce7' : '#fee2e2', color: message.ok ? '#166534' : '#991b1b' }}>{message.texte}</div>
       )}
+
+      <RapportReunionBloc
+        idReunion={r.id} titre={r.titre} debut={r.debut} gestion={gestion} rapportIa={r.rapport_ia}
+        initial={{ statut: r.rapport_statut, rapport: r.rapport, erreur: r.rapport_erreur, genere_le: r.rapport_genere_le, traductions: r.rapport_traductions }}
+      />
 
       <div className="rd-grille">
         {/* ── Participants ── */}
@@ -295,6 +305,10 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
                 <label style={{ display: 'flex', gap: 8, fontSize: 13, cursor: 'pointer', alignItems: 'flex-start' }}>
                   <input type="checkbox" checked={salleAttente} onChange={e => setSalleAttente(e.target.checked)} style={{ marginTop: 2 }} />
                   <span>Salle d&apos;attente pour les externes <span style={{ color: '#9ca3af' }}>(1re entrée seulement)</span></span>
+                </label>
+                <label style={{ display: 'flex', gap: 8, fontSize: 13, cursor: 'pointer', alignItems: 'flex-start' }}>
+                  <input type="checkbox" checked={rapportIa} onChange={e => setRapportIa(e.target.checked)} style={{ marginTop: 2 }} />
+                  <span><strong>Rapport IA</strong> <span style={{ color: '#9ca3af' }}>— l&apos;IA rédige le compte rendu à partir de l&apos;enregistrement</span></span>
                 </label>
               </div>
               <div><label style={labelStyle}>Invités de ABED</label><ChoixMembres membres={membres} choisis={invites} onChange={setInvites} /></div>
