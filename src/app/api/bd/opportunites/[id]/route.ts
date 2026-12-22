@@ -5,7 +5,7 @@ import { notifierAssignationBD } from '@/lib/bd-notify'
 
 const CHAMPS_MODIFIABLES = [
   'titre', 'bailleur', 'description_appel', 'type_opportunite', 'responsable_id', 'associes_ids',
-  'date_identification', 'date_publication', 'date_limite', 'date_soumission',
+  'date_identification', 'date_publication', 'date_limite', 'date_soumission', 'date_resultat',
   'description_proposition', 'commentaires', 'observations', 'statut',
   'montant_demande', 'montant_obtenu', 'pieces_jointes',
 ] as const

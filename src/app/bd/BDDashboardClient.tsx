@@ -11,6 +11,7 @@ type Opportunite = {
   bailleur: string | null
   date_identification: string
   date_soumission: string | null
+  date_resultat: string | null
   date_limite: string | null
   montant_demande: number | null
   montant_obtenu: number | null
@@ -56,35 +57,71 @@ const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juill
 export default function BDDashboardClient({ opportunites, peutGerer }: { opportunites: Opportunite[]; peutGerer: boolean }) {
   const anneeActuelle = new Date().getFullYear()
   const [annee, setAnnee] = useState<number | 'toutes'>(anneeActuelle)
-  const anneesDisponibles = Array.from(new Set([anneeActuelle, ...opportunites.map(o => new Date(o.date_identification).getFullYear())])).sort((a, b) => b - a)
-  // Filtre par mois (sur la date d'identification), dans l'année choisie.
   const [mois, setMois] = useState<number | null>(null)
-  const dansAnnee = annee === 'toutes' ? opportunites : opportunites.filter(o => new Date(o.date_identification).getFullYear() === annee)
-  const parMois = Array.from({ length: 12 }, (_, m) => dansAnnee.filter(o => new Date(o.date_identification).getMonth() === m).length)
-  const opportunitesAnnee = mois === null ? dansAnnee : dansAnnee.filter(o => new Date(o.date_identification).getMonth() === mois - 1)
+
+  // Chaque indicateur est compté au mois de SON événement :
+  //  - identifiées → date d'identification
+  //  - soumises, montant demandé → date de soumission
+  //  - acceptées / refusées / sans réponse, montant obtenu → date du résultat
+  // (date manquante sur d'anciennes fiches : on retombe sur l'étape précédente).
+  const dateSoumission = (o: Opportunite) => o.date_soumission ?? o.date_identification
+  const dateResultat = (o: Opportunite) => o.date_resultat ?? dateSoumission(o)
+  const AN = (d: string) => Number(d.slice(0, 4))
+  const MO = (d: string) => Number(d.slice(5, 7))
+  const dansAnnee = (d: string | null) => !!d && (annee === 'toutes' || AN(d) === annee)
+  const dansPeriode = (d: string | null) => dansAnnee(d) && (mois === null || MO(d!) === mois)
+
+  const estSoumise = (o: Opportunite) => ['soumis', ...STATUTS_TERMINES].includes(o.statut)
+  const estResultat = (o: Opportunite) => o.statut === 'accepte' || o.statut === 'refuse' || o.statut === 'sans_reponse'
+
+  const anneesDisponibles = Array.from(new Set([anneeActuelle, ...opportunites.flatMap(o => [
+    o.date_identification, estSoumise(o) ? dateSoumission(o) : null, estResultat(o) ? dateResultat(o) : null,
+  ].filter(Boolean).map(d => AN(d as string)))])).sort((a, b) => b - a)
+
+  const identifiees = opportunites.filter(o => dansPeriode(o.date_identification))
+  const soumises = opportunites.filter(o => estSoumise(o) && dansPeriode(dateSoumission(o)))
+  const resultats = opportunites.filter(o => estResultat(o) && dansPeriode(dateResultat(o)))
+
+  // Activité de chaque mois (pastilles de la barre des mois).
+  const activiteMois = Array.from({ length: 12 }, (_, m) => {
+    const dansMois = (d: string | null) => dansAnnee(d) && MO(d!) === m + 1
+    return {
+      identifiees: opportunites.filter(o => dansMois(o.date_identification)).length,
+      soumises: opportunites.filter(o => estSoumise(o) && dansMois(dateSoumission(o))).length,
+      resultats: opportunites.filter(o => estResultat(o) && dansMois(dateResultat(o))).length,
+    }
+  })
   const libellePeriode = annee === 'toutes'
     ? (mois === null ? 'toutes années' : `${MOIS_LONG[mois - 1]}, toutes années`)
     : (mois === null ? `année ${annee}` : `${MOIS_LONG[mois - 1]} ${annee}`)
+  // « des soumises en avril » / « en 2026 » : les taux portent sur les
+  // soumissions de la période, même si la réponse est arrivée plus tard.
+  const enPeriode = mois !== null ? ` en ${MOIS_LONG[mois - 1]}` : annee === 'toutes' ? '' : ` en ${annee}`
   const moisCourant = annee === anneeActuelle ? new Date().getMonth() + 1 : null
   const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0)
 
-  const nbIdentifiees = opportunitesAnnee.length
-  const nbSoumises = opportunitesAnnee.filter(o => ['soumis', ...STATUTS_TERMINES].includes(o.statut)).length
-  const nbAccepte = opportunitesAnnee.filter(o => o.statut === 'accepte').length
-  const nbRefuse = opportunitesAnnee.filter(o => o.statut === 'refuse').length
-  const nbSansReponse = opportunitesAnnee.filter(o => o.statut === 'sans_reponse').length
-  const nbEnAttente = opportunitesAnnee.filter(o => o.statut === 'soumis').length
-  const tauxSoumission = nbIdentifiees > 0 ? Math.round((nbSoumises / nbIdentifiees) * 100) : 0
-  // Taux calculés sur l'ensemble des appels soumis (y compris ceux encore en
-  // attente de réponse), pas seulement sur les réponses déjà reçues.
-  const pctSoumises = (n: number) => nbSoumises > 0 ? Math.round((n / nbSoumises) * 100) : 0
-  const tauxSucces = pctSoumises(nbAccepte)
-  const tauxEchec = pctSoumises(nbRefuse)
+  const nbIdentifiees = identifiees.length
+  const nbSoumises = soumises.length
+  const nbAccepte = resultats.filter(o => o.statut === 'accepte').length
+  const nbRefuse = resultats.filter(o => o.statut === 'refuse').length
+  const nbSansReponse = resultats.filter(o => o.statut === 'sans_reponse').length
+  // Soumises sur la période et toujours sans réponse à ce jour.
+  const nbEnAttente = soumises.filter(o => o.statut === 'soumis').length
+  const tauxSoumission = nbIdentifiees > 0 ? Math.min(100, Math.round((soumises.filter(o => dansPeriode(o.date_identification)).length / nbIdentifiees) * 100)) : 0
+  // Taux sur les soumises de la période (y compris celles encore en attente) :
+  // parmi elles, combien ont été acceptées / refusées — quel que soit le mois
+  // où la réponse est arrivée. Toujours entre 0 et 100 %.
+  const pctSoumises = (statut: OpportuniteStatut) => nbSoumises > 0 ? Math.round((soumises.filter(o => o.statut === statut).length / nbSoumises) * 100) : 0
+  const tauxSucces = pctSoumises('accepte')
+  const tauxEchec = pctSoumises('refuse')
 
-  const montantDemande = opportunitesAnnee.reduce((s, o) => s + (Number(o.montant_demande) || 0), 0)
-  const montantObtenu = opportunitesAnnee.filter(o => o.statut === 'accepte').reduce((s, o) => s + (Number(o.montant_obtenu) || 0), 0)
-  const tauxConversionValeur = montantDemande > 0 ? Math.round((montantObtenu / montantDemande) * 100) : 0
+  const montantDemande = soumises.reduce((s, o) => s + (Number(o.montant_demande) || 0), 0)
+  const montantObtenu = resultats.filter(o => o.statut === 'accepte').reduce((s, o) => s + (Number(o.montant_obtenu) || 0), 0)
+  const obtenuDesSoumises = soumises.filter(o => o.statut === 'accepte').reduce((s, o) => s + (Number(o.montant_obtenu) || 0), 0)
+  const tauxConversionValeur = montantDemande > 0 ? Math.round((obtenuDesSoumises / montantDemande) * 100) : 0
 
+  // Statut actuel des opportunités identifiées sur la période.
+  const opportunitesAnnee = identifiees
   const repartition = (Object.keys(STATUT_LABELS) as OpportuniteStatut[])
     .map(statut => ({ statut, name: STATUT_LABELS[statut], value: opportunitesAnnee.filter(o => o.statut === statut).length }))
     .filter(r => r.value > 0)
@@ -94,7 +131,8 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
   // "À surveiller" ne retient que les échéances encore à venir (0 à 15
   // jours) — le passé (délai dépassé sans soumission) est déjà signalé
   // comme sa propre catégorie dans le registre des opportunités.
-  const aSurveiller = opportunitesAnnee
+  // Échéances à venir : indépendantes de la période choisie.
+  const aSurveiller = opportunites
     .filter(o => o.date_limite && (o.statut === 'identifie' || o.statut === 'en_preparation'))
     .map(o => ({ ...o, jours: Math.round((new Date(o.date_limite as string).setHours(0, 0, 0, 0) - aujourdhui.getTime()) / 86400000) }))
     .filter(o => o.jours >= 0 && o.jours <= 15)
@@ -107,6 +145,8 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
           passent l'un sous l'autre — côte à côte, leur largeur minimale
           (2 × 280 px) dépassait l'écran. */}
       <style>{`
+        .bd-mois-aide { font-size: 12px; color: #9ca3af; margin: -18px 0 24px; line-height: 1.5; }
+        .bd-mois-aide b { font-weight: 600; color: #6b7280; }
         .bd-mois { display: flex; align-items: center; gap: 4px; padding: 5px; margin: -6px 0 26px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
         .bd-mois::-webkit-scrollbar { display: none; }
         .bd-mois-btn { position: relative; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #374151; white-space: nowrap; font-family: inherit; transition: background .12s, color .12s; }
@@ -155,15 +195,15 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
       <div className="bd-mois" role="tablist" aria-label="Filtrer par mois">
         <button type="button" role="tab" aria-selected={mois === null} className={`bd-mois-btn bd-mois-tout${mois === null ? ' actif' : ''}`} onClick={() => setMois(null)}>
           {annee === 'toutes' ? 'Tous les mois' : `Toute l'année`}
-          <span className="bd-mois-nb">{dansAnnee.length}</span>
         </button>
         <span className="bd-mois-sep" aria-hidden="true" />
         {MOIS_COURT.map((m, i) => {
-          const n = parMois[i]
+          const act = activiteMois[i]
+          const n = act.identifiees + act.soumises + act.resultats
           const actif = mois === i + 1
           const futur = moisCourant !== null && i + 1 > moisCourant
           return (
-            <button key={m} type="button" role="tab" aria-selected={actif} title={`${MOIS_LONG[i]} : ${n} opportunité${n > 1 ? 's' : ''} identifiée${n > 1 ? 's' : ''}`}
+            <button key={m} type="button" role="tab" aria-selected={actif} title={`${MOIS_LONG[i]} : ${act.identifiees} identifiée(s), ${act.soumises} soumise(s), ${act.resultats} résultat(s)`}
               className={`bd-mois-btn${actif ? ' actif' : ''}${n === 0 ? ' vide' : ''}${futur ? ' futur' : ''}`}
               onClick={() => setMois(actif ? null : i + 1)}>
               {m}
@@ -173,22 +213,25 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
           )
         })}
       </div>
-      {mois !== null && opportunitesAnnee.length === 0 && (
-        <p style={{ fontSize: 13, color: '#6b7280', margin: '-14px 0 22px' }}>Aucune opportunité identifiée en {MOIS_LONG[mois - 1]}{annee === 'toutes' ? '' : ` ${annee}`}.</p>
+      <p className="bd-mois-aide">
+        Chaque chiffre est compté au mois de son événement : <b>identifiées</b> à la date d’identification, <b>soumises</b> et montant demandé à la date de soumission, <b>résultats</b> et montant obtenu à la date du résultat.
+      </p>
+      {mois !== null && nbIdentifiees + nbSoumises + resultats.length === 0 && (
+        <p style={{ fontSize: 13, color: '#6b7280', margin: '-14px 0 22px' }}>Aucune identification, soumission ni réponse en {MOIS_LONG[mois - 1]}{annee === 'toutes' ? '' : ` ${annee}`}.</p>
       )}
 
       <SectionLabel>Pipeline</SectionLabel>
       <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
         <KpiCard icon={Target} label="Identifiées" value={nbIdentifiees} color="#475569" />
-        <KpiCard icon={Send} label="Soumises" value={nbSoumises} color="#1e40af" sub={`${tauxSoumission}% des identifiées`} />
+        <KpiCard icon={Send} label="Soumises" value={nbSoumises} color="#1e40af" sub={mois === null ? `${tauxSoumission}% des identifiées` : undefined} />
         <KpiCard icon={Clock} label="En attente de réponse" value={nbEnAttente} color="#b45309" />
       </div>
 
       <SectionLabel>Résultats</SectionLabel>
       <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
-        <KpiCard icon={CheckCircle2} label="Acceptées" value={nbAccepte} color="#166534" sub={nbSoumises > 0 ? `Taux de succès : ${tauxSucces}% des soumises` : undefined} />
-        <KpiCard icon={XCircle} label="Refusées" value={nbRefuse} color="#991b1b" sub={nbSoumises > 0 ? `Taux d'échec : ${tauxEchec}% des soumises` : undefined} />
-        <KpiCard icon={HelpCircle} label="Sans réponse" value={nbSansReponse} color="#78716c" sub={nbSoumises > 0 ? `${pctSoumises(nbSansReponse)}% des soumises` : undefined} />
+        <KpiCard icon={CheckCircle2} label="Acceptées" value={nbAccepte} color="#166534" sub={nbSoumises > 0 ? `Taux de succès : ${tauxSucces}% des soumises${enPeriode}` : undefined} />
+        <KpiCard icon={XCircle} label="Refusées" value={nbRefuse} color="#991b1b" sub={nbSoumises > 0 ? `Taux d'échec : ${tauxEchec}% des soumises${enPeriode}` : undefined} />
+        <KpiCard icon={HelpCircle} label="Sans réponse" value={nbSansReponse} color="#78716c" sub={nbSoumises > 0 ? `${pctSoumises('sans_reponse')}% des soumises${enPeriode}` : undefined} />
       </div>
 
       <SectionLabel>Finance</SectionLabel>
@@ -199,9 +242,9 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
 
       <div className="bd-deux-col" style={{ display: 'grid', gridTemplateColumns: 'minmax(280px, 1fr) minmax(280px, 1.3fr)', gap: 16 }}>
         <div style={{ background: 'white', borderRadius: 14, padding: 22, border: '1px solid #eef0f2', boxShadow: '0 1px 2px rgba(16,24,40,.04)', display: 'flex', flexDirection: 'column' }}>
-          <h3 style={{ margin: '0 0 18px', fontSize: 14, fontWeight: 700, color: '#111827' }}>Répartition par statut</h3>
+          <h3 style={{ margin: '0 0 18px', fontSize: 14, fontWeight: 700, color: '#111827' }}>Répartition par statut <span style={{ fontWeight: 500, color: '#9ca3af', fontSize: 12 }}>· opportunités identifiées sur la période</span></h3>
           {repartition.length === 0 ? (
-            <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune opportunité cette année.</p>
+            <p style={{ fontSize: 13, color: '#9ca3af' }}>Aucune opportunité identifiée sur la période.</p>
           ) : (
             <div style={{ display: 'flex', flexDirection: 'column', gap: 18, flex: 1, justifyContent: 'space-evenly' }}>
               {repartition.map(r => {

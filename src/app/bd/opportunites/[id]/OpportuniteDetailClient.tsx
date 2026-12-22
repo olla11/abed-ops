@@ -8,6 +8,9 @@ import { STATUT_LABELS, STATUT_COLORS, OPPORTUNITE_STATUTS, TYPE_OPPORTUNITE_LAB
 import { ResponsableSelect, AssociesMultiSelect, type Personne } from '../../PersonPickers'
 import { Field, FieldGrid, FormSection, inputStyle, textareaStyle } from '../FormUI'
 
+// Statuts qui marquent l'arrivée d'une réponse du bailleur.
+const STATUTS_RESULTAT: OpportuniteStatut[] = ['accepte', 'refuse', 'sans_reponse']
+
 type Piece = { path: string; nom: string }
 
 type Opportunite = {
@@ -22,6 +25,7 @@ type Opportunite = {
   date_publication: string | null
   date_limite: string | null
   date_soumission: string | null
+  date_resultat: string | null
   description_proposition: string | null
   commentaires: string | null
   observations: string | null
@@ -56,6 +60,7 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
     date_publication: opportunite.date_publication ?? '',
     date_limite: opportunite.date_limite ?? '',
     date_soumission: opportunite.date_soumission ?? '',
+    date_resultat: opportunite.date_resultat ?? '',
     description_proposition: opportunite.description_proposition ?? '',
     commentaires: opportunite.commentaires ?? '',
     observations: opportunite.observations ?? '',
@@ -117,6 +122,7 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
         date_publication: form.date_publication || null,
         date_limite: form.date_limite || null,
         date_soumission: form.date_soumission || null,
+        date_resultat: form.date_resultat || null,
         pieces_jointes: pieces,
       }),
     })
@@ -180,6 +186,9 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
               <Row label="Date de publication" value={fmtDate(opportunite.date_publication)} />
               <Row label="Date limite" value={fmtDate(opportunite.date_limite)} />
               <Row label="Date de soumission" value={fmtDate(opportunite.date_soumission)} />
+              {STATUTS_RESULTAT.includes(opportunite.statut) && (
+                <Row label="Date du résultat" value={fmtDate(opportunite.date_resultat)} />
+              )}
             </FieldGrid>
           </FormSection>
 
@@ -261,6 +270,14 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
             <Field label="Date de soumission">
               <input type="date" value={form.date_soumission} onChange={e => set('date_soumission', e.target.value)} style={inputStyle} />
             </Field>
+            {STATUTS_RESULTAT.includes(form.statut) && (
+              <Field label="Date du résultat">
+                <input type="date" value={form.date_resultat} onChange={e => set('date_resultat', e.target.value)} style={inputStyle} />
+                {!form.date_resultat && (
+                  <span style={{ display: 'block', fontSize: 11.5, color: '#6b7280', marginTop: 4 }}>Vide : la date du jour sera retenue à l’enregistrement.</span>
+                )}
+              </Field>
+            )}
           </FieldGrid>
         </FormSection>
 
