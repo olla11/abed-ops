@@ -50,11 +50,22 @@ function SectionLabel({ children }: { children: React.ReactNode }) {
   )
 }
 
+const MOIS_COURT = ['Jan', 'Fév', 'Mar', 'Avr', 'Mai', 'Juin', 'Juil', 'Août', 'Sep', 'Oct', 'Nov', 'Déc']
+const MOIS_LONG = ['janvier', 'février', 'mars', 'avril', 'mai', 'juin', 'juillet', 'août', 'septembre', 'octobre', 'novembre', 'décembre']
+
 export default function BDDashboardClient({ opportunites, peutGerer }: { opportunites: Opportunite[]; peutGerer: boolean }) {
   const anneeActuelle = new Date().getFullYear()
   const [annee, setAnnee] = useState<number | 'toutes'>(anneeActuelle)
   const anneesDisponibles = Array.from(new Set([anneeActuelle, ...opportunites.map(o => new Date(o.date_identification).getFullYear())])).sort((a, b) => b - a)
-  const opportunitesAnnee = annee === 'toutes' ? opportunites : opportunites.filter(o => new Date(o.date_identification).getFullYear() === annee)
+  // Filtre par mois (sur la date d'identification), dans l'année choisie.
+  const [mois, setMois] = useState<number | null>(null)
+  const dansAnnee = annee === 'toutes' ? opportunites : opportunites.filter(o => new Date(o.date_identification).getFullYear() === annee)
+  const parMois = Array.from({ length: 12 }, (_, m) => dansAnnee.filter(o => new Date(o.date_identification).getMonth() === m).length)
+  const opportunitesAnnee = mois === null ? dansAnnee : dansAnnee.filter(o => new Date(o.date_identification).getMonth() === mois - 1)
+  const libellePeriode = annee === 'toutes'
+    ? (mois === null ? 'toutes années' : `${MOIS_LONG[mois - 1]}, toutes années`)
+    : (mois === null ? `année ${annee}` : `${MOIS_LONG[mois - 1]} ${annee}`)
+  const moisCourant = annee === anneeActuelle ? new Date().getMonth() + 1 : null
   const aujourdhui = new Date(); aujourdhui.setHours(0, 0, 0, 0)
 
   const nbIdentifiees = opportunitesAnnee.length
@@ -96,6 +107,18 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
           passent l'un sous l'autre — côte à côte, leur largeur minimale
           (2 × 280 px) dépassait l'écran. */}
       <style>{`
+        .bd-mois { display: flex; align-items: center; gap: 4px; padding: 5px; margin: -6px 0 26px; background: white; border: 1px solid #e5e7eb; border-radius: 12px; overflow-x: auto; scrollbar-width: none; }
+        .bd-mois::-webkit-scrollbar { display: none; }
+        .bd-mois-btn { position: relative; flex: 1 0 auto; display: inline-flex; align-items: center; justify-content: center; gap: 6px; padding: 8px 10px; border: none; border-radius: 8px; background: transparent; cursor: pointer; font-size: 12.5px; font-weight: 600; color: #374151; white-space: nowrap; font-family: inherit; transition: background .12s, color .12s; }
+        .bd-mois-btn:hover { background: #f3f4f6; }
+        .bd-mois-btn.vide { color: #9ca3af; }
+        .bd-mois-btn.futur { color: #c4c8ce; }
+        .bd-mois-btn.actif { background: var(--abed-green); color: white; box-shadow: 0 1px 3px rgba(0,0,0,.12); }
+        .bd-mois-tout { flex: 0 0 auto; padding: 8px 14px; }
+        .bd-mois-nb { font-size: 10.5px; font-weight: 700; padding: 1px 6px; border-radius: 10px; background: #eef2f7; color: #475569; }
+        .bd-mois-btn.actif .bd-mois-nb { background: rgba(255,255,255,.25); color: white; }
+        .bd-mois-point { position: absolute; bottom: 3px; left: 50%; width: 4px; height: 4px; margin-left: -2px; border-radius: 50%; background: var(--abed-green); }
+        .bd-mois-sep { flex: 0 0 1px; align-self: stretch; margin: 4px 4px; background: #e5e7eb; }
         @media (max-width: 768px) {
           .bd-deux-col { grid-template-columns: minmax(0, 1fr) !important; }
           .bd-kpis { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
@@ -105,7 +128,7 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
         <div>
           <h2 style={{ color: '#111827', margin: '0 0 4px', fontSize: 22, fontWeight: 800 }}>Tableau de bord BD</h2>
           <p style={{ fontSize: 13.5, color: '#6b7280', margin: 0 }}>
-            Pipeline de financement — {annee === 'toutes' ? 'toutes années' : `année ${annee}`}
+            Pipeline de financement — {libellePeriode}
           </p>
         </div>
         <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap' }}>
@@ -127,6 +150,32 @@ export default function BDDashboardClient({ opportunites, peutGerer }: { opportu
           )}
         </div>
       </div>
+
+      {/* ── Filtre par mois ── */}
+      <div className="bd-mois" role="tablist" aria-label="Filtrer par mois">
+        <button type="button" role="tab" aria-selected={mois === null} className={`bd-mois-btn bd-mois-tout${mois === null ? ' actif' : ''}`} onClick={() => setMois(null)}>
+          {annee === 'toutes' ? 'Tous les mois' : `Toute l'année`}
+          <span className="bd-mois-nb">{dansAnnee.length}</span>
+        </button>
+        <span className="bd-mois-sep" aria-hidden="true" />
+        {MOIS_COURT.map((m, i) => {
+          const n = parMois[i]
+          const actif = mois === i + 1
+          const futur = moisCourant !== null && i + 1 > moisCourant
+          return (
+            <button key={m} type="button" role="tab" aria-selected={actif} title={`${MOIS_LONG[i]} : ${n} opportunité${n > 1 ? 's' : ''} identifiée${n > 1 ? 's' : ''}`}
+              className={`bd-mois-btn${actif ? ' actif' : ''}${n === 0 ? ' vide' : ''}${futur ? ' futur' : ''}`}
+              onClick={() => setMois(actif ? null : i + 1)}>
+              {m}
+              {n > 0 && <span className="bd-mois-nb">{n}</span>}
+              {moisCourant === i + 1 && !actif && <span className="bd-mois-point" aria-hidden="true" />}
+            </button>
+          )
+        })}
+      </div>
+      {mois !== null && opportunitesAnnee.length === 0 && (
+        <p style={{ fontSize: 13, color: '#6b7280', margin: '-14px 0 22px' }}>Aucune opportunité identifiée en {MOIS_LONG[mois - 1]}{annee === 'toutes' ? '' : ` ${annee}`}.</p>
+      )}
 
       <SectionLabel>Pipeline</SectionLabel>
       <div className="bd-kpis" style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(150px, 1fr))', gap: 14, marginBottom: 26 }}>
