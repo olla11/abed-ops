@@ -448,13 +448,34 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
             : 'Joignez les trois fichiers obligatoires (timesheet, livrable, facture).'}
         </p>
         {estCredit && (
-          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 10, marginBottom: 20,
-            background: '#fffbeb', border: '1px solid #fde68a', fontSize: 12.5, color: '#92400e', lineHeight: 1.5 }}>
-            <span aria-hidden="true">🗓️</span>
-            <span>
+          <div style={{ border: '1px solid var(--abed-border)', borderRadius: 10, marginBottom: 20, overflow: 'hidden' }}>
+            <div style={{ padding: '10px 14px', fontSize: 12.5, color: '#374151', lineHeight: 1.5, background: '#f9fafb', borderBottom: '1px solid var(--abed-border)' }}>
               Une seule soumission pour l’exercice <strong>{annee}</strong>, à déposer au plus tard le <strong>25 décembre {annee} à 17 h</strong>.
-              Les heures retenues sont rémunérées au taux horaire de votre niveau (barème en vigueur).
-            </span>
+              Saisissez vos activités dans le classeur ci-dessous : la facture se calcule toute seule (onglet « Facture », à imprimer en PDF et faire signer).
+            </div>
+            <div style={{ padding: '12px 14px' }}>
+              <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
+                Modèles à télécharger
+              </div>
+              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+                {[
+                  { href: '/modeles/Feuille_de_temps_et_facture_ABED.xlsx', titre: 'Feuille de temps et facture', detail: 'Classeur unique · la facture se calcule automatiquement (honoraires et prime de communication)' },
+                  { href: '/modeles/Modele_facture_prestation_credit_ABED.xlsx', titre: 'Facture seule', detail: 'Excel · à remplir à la main, signer, puis déposer en PDF' },
+                ].map(m => (
+                  <a key={m.href} href={m.href} download
+                    style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--abed-border)',
+                      background: 'white', textDecoration: 'none', color: '#111827' }}>
+                    <span aria-hidden="true" style={{ flex: '0 0 auto', width: 34, height: 34, borderRadius: 8, border: '1px solid #e5e7eb', background: '#f9fafb',
+                      display: 'inline-flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 800, color: '#374151' }}>XLSX</span>
+                    <span style={{ minWidth: 0, flex: 1 }}>
+                      <span style={{ display: 'block', fontSize: 13, fontWeight: 700 }}>{m.titre}</span>
+                      <span style={{ display: 'block', fontSize: 11.5, color: '#6b7280' }}>{m.detail}</span>
+                    </span>
+                    <span aria-hidden="true" style={{ fontSize: 16, color: '#6b7280' }}>↓</span>
+                  </a>
+                ))}
+              </div>
+            </div>
           </div>
         )}
 
@@ -520,9 +541,9 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
         <div className="card">
           <h3 style={{ marginBottom: 16 }}>Mes soumissions</h3>
           <div className="table-wrap">
-            <table style={{ minWidth: 700 }}>
+            <table style={{ minWidth: 820 }}>
               <thead>
-                <tr><th>Titre</th><th>Période</th><th>H décl.</th><th>H ret.</th><th>Montant</th><th>Statut</th><th></th></tr>
+                <tr><th>Titre</th><th>Période</th><th>H décl.</th><th>H ret.</th><th>Montant</th><th>Statut</th><th>Fichiers</th><th></th></tr>
               </thead>
               <tbody>
                 {others.map(s => {
@@ -545,6 +566,20 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                             fontSize: 11, fontWeight: 600, background: st.color + '22', color: st.color }}>
                             {st.label}
                           </span>
+                        </td>
+                        <td>
+                          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+                            {([
+                              ['Timesheet', s.fichier_timesheet_url],
+                              ['Facture', s.fichier_facture_url],
+                              ['Livrable', s.fichier_livrable_url],
+                            ] as const).filter(([, url]) => !!url).map(([lib, url]) => (
+                              <button key={lib} type="button" className="btn secondary" style={{ fontSize: 11, padding: '3px 8px' }}
+                                title={`Télécharger : ${lib.toLowerCase()}`} onClick={() => openSignedFile(url!)}>
+                                ↓ {lib}
+                              </button>
+                            ))}
+                          </div>
                         </td>
                         <td>
                           {peutModifier && confirmDelete !== s.id && (
@@ -579,7 +614,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                       </tr>
                       {isCorrecting && (
                         <tr>
-                          <td colSpan={7} style={{ background: '#f9fafb', padding: 14 }}>
+                          <td colSpan={8} style={{ background: '#f9fafb', padding: 14 }}>
                             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
                               {s.periode_mois != null && (
                                 <div>
