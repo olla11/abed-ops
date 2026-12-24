@@ -331,10 +331,12 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                       disabled={submitting === s.id} onClick={() => rejeter(s.id, 'corriger_ts')}>
                       Corriger timesheet
                     </button>
-                    <button className="btn danger" style={{ fontSize: 13 }}
-                      disabled={submitting === s.id} onClick={() => rejeter(s.id, 'corriger_livrable')}>
-                      Corriger livrable
-                    </button>
+                    {s.fichier_livrable_url && (
+                      <button className="btn danger" style={{ fontSize: 13 }}
+                        disabled={submitting === s.id} onClick={() => rejeter(s.id, 'corriger_livrable')}>
+                        Corriger livrable
+                      </button>
+                    )}
                     <button className="btn danger" style={{ fontSize: 13, background: '#7f1d1d' }}
                       disabled={submitting === s.id} onClick={() => rejeter(s.id, 'rejeter')}>
                       Rejeter
