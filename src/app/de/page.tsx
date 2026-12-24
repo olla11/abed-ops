@@ -28,6 +28,8 @@ export default async function DEDashboardPage() {
     { count: rapportsCount },
     { count: reconciliationsCount },
     { count: timesheetsCount },
+    { count: timesheetsSupCount },
+    { count: rapportsSupCount },
   ] = await Promise.all([
     // Compté en JS plutôt qu'avec un `!inner` + `.neq` sur l'embed : un
     // missionnaire hors système (OM demandé pour un tiers) n'a pas de ligne
@@ -41,6 +43,9 @@ export default async function DEDashboardPage() {
     supabase.from('rapports_allocations').select('id', { count: 'exact', head: true }).eq('status', 'valide_caf'),
     supabase.from('missions').select('id', { count: 'exact', head: true }).eq('status', 'reconciliation_de'),
     supabase.from('soumissions').select('id', { count: 'exact', head: true }).eq('status', 'valide_caf'),
+    // Dossiers dont le/la DE est le responsable direct (validation technique).
+    supabase.from('soumissions').select('id', { count: 'exact', head: true }).eq('status', 'soumis').eq('manager_id', user.id),
+    supabase.from('rapports_allocations').select('id', { count: 'exact', head: true }).eq('status', 'soumis').eq('manager_id', user.id),
   ])
   const omASignerCount = (omASigner ?? []).filter((m: any) => m.missionnaire?.role !== 'de').length
 
@@ -61,6 +66,8 @@ export default async function DEDashboardPage() {
         <StatCard label="Expressions de besoin à autoriser" count={besoinsCount ?? 0} href="/de/besoins" color="#9d174d" />
         <StatCard label="Rapports d'allocation à autoriser" count={rapportsCount ?? 0} href="/de/rapports-allocations" color="#6d28d9" />
         <StatCard label="Réconciliations OM à autoriser" count={reconciliationsCount ?? 0} href="/de/reconciliations" color="#1e40af" />
+        <StatCard label="Timesheets à valider (superviseur)" count={timesheetsSupCount ?? 0} href="/de/timesheets" color="#92660b" />
+        <StatCard label="Rapports à valider (superviseur)" count={rapportsSupCount ?? 0} href="/de/rapports-allocations" color="#92660b" />
         <StatCard label="Timesheets à autoriser" count={timesheetsCount ?? 0} href="/de/timesheets" color="#0f766e" />
       </div>
     </div>

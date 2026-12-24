@@ -66,7 +66,7 @@ export async function POST(
     user_id: soum.manager_id,
     titre: 'Dossier corrigé et resoumis',
     message: `Le prestataire a resoumis son dossier pour révision.`,
-    lien: '/timesheets',
+    lien: '/timesheets?onglet=validation',
   })
 
   return NextResponse.json({ ok: true })

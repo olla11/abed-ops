@@ -86,7 +86,7 @@ export async function POST(req: NextRequest) {
     user_id: profile.manager_id,
     titre: 'Nouveau timesheet à valider',
     message: `${titre} — ${facture ? facture.totalHeures : heures_declarees}h déclarées pour ${periodeLongue(periode_mois, periode_annee)}`,
-    lien: '/timesheets',
+    lien: '/timesheets?onglet=validation',
   })
 
   return NextResponse.json({ ok: true, id: data.id, facture })

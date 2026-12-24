@@ -43,7 +43,11 @@ async function openFile(path: string) {
   else alert('Impossible d\'ouvrir le fichier : ' + (json.error ?? 'erreur'))
 }
 
-export default function ValidationManager() {
+// `uniquement` : n'affiche que les timesheets ou que les rapports (menu DE, où
+// chacun a son propre écran). Sans valeur : les deux, comme dans « Mon espace ».
+export default function ValidationManager({ uniquement }: { uniquement?: 'timesheets' | 'rapports' } = {}) {
+  const voirTimesheets = uniquement !== 'rapports'
+  const voirRapports = uniquement !== 'timesheets'
   const supabase = createClient()
   const [items, setItems] = useState<Soumission[]>([])
   const [itemsHistorique, setItemsHistorique] = useState<Soumission[]>([])
@@ -185,7 +189,7 @@ export default function ValidationManager() {
     <div style={{ display: 'grid', gap: 20 }}>
 
       {/* ── Timesheets ── */}
-      <div className="card">
+      {voirTimesheets && <div className="card">
         <h3 style={{ marginBottom: 4 }}>Timesheets à valider ({items.length})</h3>
         <p style={{ fontSize: 12, color: 'var(--abed-muted)', marginBottom: 16 }}>
           Vérifiez le timesheet Excel et le livrable. Le taux affiché ci-dessous est calculé selon le
@@ -319,9 +323,9 @@ export default function ValidationManager() {
           )
         })}
         <Pagination page={pageItems} total={items.length} onChange={setPageItems} />
-      </div>
+      </div>}
 
-      {itemsHistorique.length > 0 && (
+      {voirTimesheets && itemsHistorique.length > 0 && (
         <div className="card" style={{ borderLeft: '4px solid #9ca3af' }}>
           <h3 style={{ marginBottom: 4 }}>🗂 Historique — timesheets ({itemsHistorique.length})</h3>
           <p style={{ fontSize: 12, color: 'var(--abed-muted)', marginBottom: 16 }}>
@@ -372,7 +376,7 @@ export default function ValidationManager() {
       )}
 
       {/* ── Rapports mensuels ── */}
-      <div className="card">
+      {voirRapports && <div className="card">
         <h3 style={{ marginBottom: 4 }}>Rapports mensuels à valider ({rapports.length})</h3>
         <p style={{ fontSize: 12, color: 'var(--abed-muted)', marginBottom: 16 }}>
           Lisez le rapport et le document Word joint. Validez ou rejetez avec commentaire.
@@ -451,9 +455,9 @@ export default function ValidationManager() {
           )
         })}
         <Pagination page={pageRapports} total={rapports.length} onChange={setPageRapports} />
-      </div>
+      </div>}
 
-      {rapportsHistorique.length > 0 && (
+      {voirRapports && rapportsHistorique.length > 0 && (
         <div className="card" style={{ borderLeft: '4px solid #9ca3af' }}>
           <h3 style={{ marginBottom: 4 }}>🗂 Historique — rapports mensuels ({rapportsHistorique.length})</h3>
           <p style={{ fontSize: 12, color: 'var(--abed-muted)', marginBottom: 16 }}>

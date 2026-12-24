@@ -23,6 +23,7 @@ type Tab = {
 
 type Props = {
   role: string
+  ongletInitial?: string
   userId: string
   typeEmploi: string | null
   managerId: string | null
@@ -38,7 +39,7 @@ type Props = {
 }
 
 export default function TimesheetsClient({
-  role, userId, typeEmploi, managerId, hasManager,
+  role, ongletInitial, userId, typeEmploi, managerId, hasManager,
   countTimesheetsAValider, countRapportsAValider, countTimesheetsCAF,
   countRapportsAAF, countRapportsCAF, countRapportsDE, countTimesheetsDE,
 }: Props) {
@@ -146,7 +147,8 @@ export default function TimesheetsClient({
   }
 
   // Onglet actif par défaut = premier onglet prioritaire
-  const defaultTab = tabs[0].key
+  // (ou celui demandé par le lien d'une notification)
+  const defaultTab = tabs.find(t => t.key === ongletInitial)?.key ?? tabs[0].key
   const [activeTab, setActiveTab] = useState(defaultTab)
 
   const current = tabs.find(t => t.key === activeTab) ?? tabs[0]

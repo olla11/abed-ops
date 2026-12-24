@@ -85,7 +85,7 @@ export async function POST(
     : `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » — relisez la nouvelle version avant de le traiter.`
 
   if ((soum.status === 'soumis' || retourSuperviseur) && soum.manager_id) {
-    await admin.from('notifications').insert({ user_id: soum.manager_id, titre: 'Dossier mis à jour', message, lien: '/timesheets' })
+    await admin.from('notifications').insert({ user_id: soum.manager_id, titre: 'Dossier mis à jour', message, lien: '/timesheets?onglet=validation' })
   } else if (soum.status === 'valide_tech') {
     const { data: cafs } = await admin.from('profiles').select('id').eq('role', 'caf').eq('archived', false)
     await Promise.allSettled((cafs ?? []).map(c =>

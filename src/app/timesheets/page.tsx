@@ -9,7 +9,8 @@ import { getImpersonationInfo } from '@/lib/impersonation'
 import TimesheetsClient from '@/components/TimesheetsClient'
 import { estRH, estAAF as roleEstAAF } from '@/lib/roles'
 
-export default async function TimesheetsPage() {
+export default async function TimesheetsPage({ searchParams }: { searchParams: Promise<{ onglet?: string }> }) {
+  const { onglet } = await searchParams
   const supabase = await createClient()
   const { data: { user } } = await supabase.auth.getUser()
   if (!user) redirect('/login')
@@ -82,6 +83,7 @@ export default async function TimesheetsPage() {
       {impersonation && <ImpersonationBanner adminNom={impersonation.adminNom} adminPrenoms={impersonation.adminPrenoms} targetNom={impersonation.targetNom} targetPrenoms={impersonation.targetPrenoms} targetRole={impersonation.targetRole} />}
       <TimesheetsClient
         role={role}
+        ongletInitial={onglet === 'validation' ? 'validation_tech' : undefined}
         userId={user.id}
         typeEmploi={typeEmploi}
         managerId={profile?.manager_id ?? null}
