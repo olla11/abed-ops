@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import Pagination, { paginate } from '@/components/Pagination'
-import { calculerHonoraire, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
+import { calculerHonoraire, calculerHonoraireAnnuel, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
 import { periodeCourte } from '@/lib/periode-soumission'
 
 type Soumission = {
   id: string; titre: string; status: string
   periode_mois: number | null; periode_annee: number
+  facture_credit?: { heuresParMois?: number[]; numero?: string; avecPrime?: boolean } | null
   heures_declarees: number; heures_retenues: number | null; montant_caf: number | null
   fichier_timesheet_url: string | null; fichier_livrable_url: string | null
   corrige_le: string | null
@@ -74,7 +75,7 @@ export default function ValidationManager() {
     const [{ data }, { data: itemsHist }, { data: raps }, { data: rapsHist }, tauxRes, baremesRes, paliersRes] = await Promise.all([
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,fichier_timesheet_url,fichier_livrable_url,corrige_le,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom,titre,seniorite,type_emploi)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,fichier_timesheet_url,fichier_livrable_url,corrige_le,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom,titre,seniorite,type_emploi)')
         .eq('manager_id', user.id)
         .eq('status', 'soumis')
         .order('created_at', { ascending: false }),
@@ -82,7 +83,7 @@ export default function ValidationManager() {
       // restent consultables ici même après validation technique.
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,fichier_timesheet_url,fichier_livrable_url,corrige_le,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom,titre,seniorite,type_emploi)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,fichier_timesheet_url,fichier_livrable_url,corrige_le,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom,titre,seniorite,type_emploi)')
         .eq('manager_id', user.id)
         .neq('status', 'soumis')
         .order('created_at', { ascending: false })
@@ -198,10 +199,13 @@ export default function ValidationManager() {
         {paginate(items, pageItems).map(s => {
           const isOpen = expanded === s.id
           const h = heuresMap[s.id]
-          const calc = calculerHonoraire({
+          const optsCalc = {
             titre: s.prestataire?.titre, seniorite: s.prestataire?.seniorite, typeEmploi: s.prestataire?.type_emploi,
             heures: h ? +h : 0, baremes, paliers, fallbackDirect: tauxDirect, fallbackCredit: tauxCredit,
-          })
+          }
+          const calc = s.periode_mois == null && s.facture_credit?.heuresParMois
+            ? calculerHonoraireAnnuel({ ...optsCalc, heuresParMois: s.facture_credit.heuresParMois, avecPrime: s.facture_credit.avecPrime !== false })
+            : calculerHonoraire(optsCalc)
           const montantEstimé = h ? calc.montant.toLocaleString('fr-FR') : '—'
 
           return (
@@ -232,6 +236,7 @@ export default function ValidationManager() {
               {isOpen && (
                 <div style={{ marginTop: 16, display: 'grid', gap: 14 }}>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                     {s.fichier_timesheet_url && (
                       <button className="btn secondary" style={{ fontSize: 12 }}
                         onClick={() => openFile(s.fichier_timesheet_url!)}>
@@ -345,6 +350,7 @@ export default function ValidationManager() {
                 </div>
                 {isOpen && (
                   <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                     {s.fichier_timesheet_url && (
                       <button className="btn secondary" style={{ fontSize: 12 }}
                         onClick={() => openFile(s.fichier_timesheet_url!)}>

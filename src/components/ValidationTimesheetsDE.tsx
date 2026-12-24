@@ -8,6 +8,7 @@ import { periodeCourte } from '@/lib/periode-soumission'
 type Soumission = {
   id: string; titre: string; status: string
   periode_mois: number | null; periode_annee: number
+  facture_credit?: { numero?: string } | null
   heures_retenues: number; montant_caf: number | null; paye: boolean
   fichier_facture_url: string | null; fichier_timesheet_url: string | null; fichier_livrable_url: string | null
   commentaire_de: string | null
@@ -34,13 +35,13 @@ export default function ValidationTimesheetsDE({ userId }: { userId: string }) {
     const [{ data }, { data: hist }] = await Promise.all([
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,commentaire_de,prestataire_id,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,commentaire_de,prestataire_id,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom)')
         .eq('status', 'valide_caf')
         .order('created_at', { ascending: false }),
       // Déjà traités par vous — reste consultable.
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,commentaire_de,prestataire_id,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,commentaire_de,prestataire_id,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(prenoms,nom)')
         .or('status.eq.autorise_de,status.eq.refuse_de')
         .order('created_at', { ascending: false })
         .limit(50),
@@ -105,6 +106,7 @@ export default function ValidationTimesheetsDE({ userId }: { userId: string }) {
               {isOpen && (
                 <div style={{ marginTop: 16, display: 'grid', gap: 14 }}>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                     {s.fichier_facture_url && (
                       <PiecesJointesList pieces={[{ path: s.fichier_facture_url, nom: 'Facture' }]} />
                     )}
@@ -174,6 +176,7 @@ export default function ValidationTimesheetsDE({ userId }: { userId: string }) {
                       </p>
                     )}
                     <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                      {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                       {s.fichier_facture_url && (
                         <PiecesJointesList pieces={[{ path: s.fichier_facture_url, nom: 'Facture' }]} />
                       )}

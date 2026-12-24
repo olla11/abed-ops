@@ -2,12 +2,13 @@
 import { useEffect, useState } from 'react'
 import Pagination, { paginate } from '@/components/Pagination'
 import { createClient } from '@/lib/supabase-client'
-import { calculerHonoraire, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
+import { calculerHonoraire, calculerHonoraireAnnuel, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
 import { periodeCourte } from '@/lib/periode-soumission'
 
 type Soumission = {
   id: string; titre: string; status: string
   periode_mois: number | null; periode_annee: number
+  facture_credit?: { heuresParMois?: number[]; numero?: string; avecPrime?: boolean } | null
   heures_retenues: number; justification_heures: string | null
   montant_caf: number | null; paye: boolean
   fichier_facture_url: string | null; fichier_timesheet_url: string | null; fichier_livrable_url: string | null
@@ -67,14 +68,14 @@ export default function ValidationCAF() {
         .in('cle', ['taux_horaire_direct_fcfa', 'taux_horaire_credit_fcfa']),
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,justification_heures,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,corrige_le,prestataire:profiles!soumissions_prestataire_id_fkey(id,prenoms,nom,titre,seniorite,type_emploi)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,justification_heures,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,corrige_le,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(id,prenoms,nom,titre,seniorite,type_emploi)')
         .in('status', ['valide_tech', 'valide_caf', 'autorise_de'])
         .order('created_at', { ascending: false }),
       // Déjà traités et clos (payé, rejeté par la CAF ou refusé par le DE) —
       // reste consultable au lieu de disparaître une fois le dossier soldé.
       supabase
         .from('soumissions')
-        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,justification_heures,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,corrige_le,prestataire:profiles!soumissions_prestataire_id_fkey(id,prenoms,nom,titre,seniorite,type_emploi)')
+        .select('id,titre,status,periode_mois,periode_annee,heures_retenues,justification_heures,montant_caf,paye,fichier_facture_url,fichier_timesheet_url,fichier_livrable_url,corrige_le,facture_credit,prestataire:profiles!soumissions_prestataire_id_fkey(id,prenoms,nom,titre,seniorite,type_emploi)')
         .or('status.eq.rejete_caf,status.eq.corrections_caf,status.eq.refuse_de,and(status.eq.autorise_de,paye.eq.true)')
         .order('created_at', { ascending: false })
         .limit(50),
@@ -198,10 +199,13 @@ export default function ValidationCAF() {
         {items.length === 0 && <p style={{ color: 'var(--abed-muted)', fontSize: 14 }}>Aucun dossier en attente.</p>}
         {paginate(items, pageItems).map(s => {
           const isOpen = expanded === s.id
-          const calc = calculerHonoraire({
+          const optsCalc = {
             titre: s.prestataire?.titre, seniorite: s.prestataire?.seniorite, typeEmploi: s.prestataire?.type_emploi,
             heures: s.heures_retenues ?? 0, baremes, paliers, fallbackDirect: tauxDirect, fallbackCredit: tauxCredit,
-          })
+          }
+          const calc = s.periode_mois == null && s.facture_credit?.heuresParMois
+            ? calculerHonoraireAnnuel({ ...optsCalc, heuresParMois: s.facture_credit.heuresParMois, avecPrime: s.facture_credit.avecPrime !== false })
+            : calculerHonoraire(optsCalc)
           const { taux, montant } = calc
           const typeLabel = s.prestataire?.type_emploi === 'prestataire_credit' ? 'Crédit' : 'Direct'
           return (
@@ -253,6 +257,7 @@ export default function ValidationCAF() {
                     )}
                   </div>
                   <div style={{ display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                     {s.fichier_facture_url && <button className="btn secondary" style={{ fontSize: 12 }}
                       onClick={() => openFile(s.fichier_facture_url!)}>🧾 Facture</button>}
                     {s.fichier_timesheet_url && <button className="btn secondary" style={{ fontSize: 12 }}
@@ -340,6 +345,7 @@ export default function ValidationCAF() {
                 </div>
                 {isOpen && (
                   <div style={{ marginTop: 10, display: 'flex', gap: 10, flexWrap: 'wrap' }}>
+                    {s.facture_credit && <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${s.id}/facture`}>🧾 Facture {s.facture_credit.numero ?? ''} (PDF)</a>}
                     {s.fichier_facture_url && <button className="btn secondary" style={{ fontSize: 12 }}
                       onClick={() => openFile(s.fichier_facture_url!)}>🧾 Facture</button>}
                     {s.fichier_timesheet_url && <button className="btn secondary" style={{ fontSize: 12 }}

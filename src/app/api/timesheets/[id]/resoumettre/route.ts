@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
+import { factureDepuisFeuilleDeposee, type FactureCredit } from '@/lib/facture-credit'
+
+export const maxDuration = 60
 
 export async function POST(
   req: NextRequest,
@@ -12,7 +15,7 @@ export async function POST(
 
   const { data: soum } = await supabase
     .from('soumissions')
-    .select('id, prestataire_id, manager_id, status')
+    .select('id, prestataire_id, manager_id, status, periode_mois, periode_annee, facture_credit')
     .eq('id', id).single()
 
   if (!soum) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
@@ -45,6 +48,17 @@ export async function POST(
 
   // Service role pour contourner RLS WITH CHECK sur le statut
   const admin = createAdminClient()
+
+  // Feuille annuelle (crédit) : nouvelle feuille → facture recalculée (même numéro).
+  if (soum.periode_mois == null && soum.facture_credit && fichier_timesheet_url) {
+    const res = await factureDepuisFeuilleDeposee(admin, {
+      prestataireId: soum.prestataire_id, exercice: Number(soum.periode_annee),
+      chemin: fichier_timesheet_url, existante: soum.facture_credit as FactureCredit,
+    })
+    if ('erreur' in res) return NextResponse.json({ error: res.erreur }, { status: 400 })
+    updates.facture_credit = res.facture
+    updates.heures_declarees = res.facture.totalHeures
+  }
   const { error } = await admin.from('soumissions').update(updates).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 

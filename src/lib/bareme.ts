@@ -121,3 +121,31 @@ export function calculerHonoraire(opts: {
   const montant = Math.round(heures * taux) + Math.round(prime)
   return { taux, prime, montant, detailPrime, source }
 }
+
+// ─── Feuille de temps annuelle (prestataires à crédit) ────────────────────
+// Même barème que le mensuel, appliqué MOIS PAR MOIS : honoraires = heures ×
+// taux, prime de communication = palier du mois (pour chaque mois travaillé).
+// Si le manager retient moins d'heures que déclarées, chaque mois est réduit
+// dans la même proportion avant d'appliquer les paliers.
+export function calculerHonoraireAnnuel(opts: Omit<Parameters<typeof calculerHonoraire>[0], 'heures'> & {
+  heuresParMois: number[]
+  heures?: number | null
+  avecPrime?: boolean            // false : prime de communication non demandée
+}): { taux: number; prime: number; montant: number; detailPrime: string; source: 'bareme' | 'flat'; moisTravailles: number } {
+  const declarees = opts.heuresParMois.reduce((s, h) => s + (Number(h) || 0), 0)
+  const ratio = opts.heures != null && declarees > 0 ? Number(opts.heures) / declarees : 1
+  let taux = 0, prime = 0, honoraires = 0, mois = 0
+  let source: 'bareme' | 'flat' = 'flat'
+  const base = calculerHonoraire({ ...opts, heures: 0 })
+  taux = base.taux; source = base.source
+  for (const brut of opts.heuresParMois) {
+    const h = Math.round((Number(brut) || 0) * ratio * 100) / 100
+    if (h <= 0) continue
+    const c = calculerHonoraire({ ...opts, heures: h })
+    honoraires += Math.round(h * c.taux)
+    if (opts.avecPrime !== false) prime += c.prime
+    mois++
+  }
+  const detailPrime = prime > 0 ? ` + prime communication ${prime.toLocaleString('fr-FR')} F (${mois} mois)` : ''
+  return { taux, prime, montant: honoraires + Math.round(prime), detailPrime, source, moisTravailles: mois }
+}

@@ -1,12 +1,15 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
 import { periodeCourte } from '@/lib/periode-soumission'
+import { factureDepuisFeuilleDeposee, type FactureCredit } from '@/lib/facture-credit'
 
 // Uniquement avant que la CAF ait fixé le montant (valide_caf) — au-delà, le
 // montant est déjà calculé sur les fichiers fournis, une correction en place
 // pourrait le rendre incohérent. Un dossier rejeté/à corriger repasse par
 // resoumettre (qui repart de 'soumis'), pas par cette route.
 const CORRIGEABLE = ['soumis', 'valide_tech']
+
+export const maxDuration = 60
 
 export async function POST(
   req: NextRequest,
@@ -30,7 +33,7 @@ export async function POST(
 
   const { data: soum } = await admin
     .from('soumissions')
-    .select('id, status, manager_id, prestataire_id, titre, periode_mois, periode_annee, prestataire:profiles!soumissions_prestataire_id_fkey(nom, prenoms)')
+    .select('id, status, manager_id, prestataire_id, titre, periode_mois, periode_annee, fichier_timesheet_url, facture_credit, prestataire:profiles!soumissions_prestataire_id_fkey(nom, prenoms)')
     .eq('id', id).single()
 
   if (!soum || soum.prestataire_id !== user.id) {
@@ -50,6 +53,20 @@ export async function POST(
   const periodeChangee = (periode_mois != null && periode_mois !== soum.periode_mois) || (periode_annee != null && periode_annee !== soum.periode_annee)
   if (periode_mois != null) updates.periode_mois = periode_mois
   if (periode_annee != null) updates.periode_annee = periode_annee
+
+  // Feuille annuelle (crédit) : nouvelle feuille ou nouvel exercice → la
+  // facture et les heures déclarées sont recalculées (même numéro).
+  if (soum.periode_mois == null && soum.facture_credit && (fichier_timesheet_url || periodeChangee)) {
+    const res = await factureDepuisFeuilleDeposee(admin, {
+      prestataireId: soum.prestataire_id,
+      exercice: Number(periode_annee ?? soum.periode_annee),
+      chemin: fichier_timesheet_url ?? soum.fichier_timesheet_url,
+      existante: soum.facture_credit as FactureCredit,
+    })
+    if ('erreur' in res) return NextResponse.json({ error: res.erreur }, { status: 400 })
+    updates.facture_credit = res.facture
+    updates.heures_declarees = res.facture.totalHeures
+  }
 
   const { error } = await admin.from('soumissions').update(updates).eq('id', id)
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })

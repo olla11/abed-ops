@@ -3,6 +3,7 @@ import { useState, useRef, useEffect, Fragment } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import DemandePaiementForm from './DemandePaiementForm'
 import { periodeCourte } from '@/lib/periode-soumission'
+import { lireFeuilleTemps, type LectureFeuilleTemps } from '@/lib/feuille-temps-annuelle'
 
 type Soumission = {
   id: string; titre: string; status: string
@@ -10,6 +11,7 @@ type Soumission = {
   heures_declarees: number; heures_retenues: number | null; montant_caf: number | null
   commentaire_manager: string | null; commentaire_caf: string | null
   fichier_timesheet_url: string | null; fichier_livrable_url: string | null; fichier_facture_url: string | null
+  facture_credit?: { numero?: string; total?: number } | null
 }
 
 const STATUS_LABEL: Record<string, { label: string; color: string }> = {
@@ -60,6 +62,11 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
   const [fileTS, setFileTS] = useState<File | null>(null)
   const [fileLiv, setFileLiv] = useState<File | null>(null)
   const [fileFac, setFileFac] = useState<File | null>(null)
+  // Crédit : lecture de la feuille de temps dans le navigateur (aperçu) —
+  // le serveur refait la même lecture et génère la facture à l'envoi.
+  const [lecture, setLecture] = useState<LectureFeuilleTemps | null>(null)
+  const [avecPrime, setAvecPrime] = useState(true)
+  const [factureCreee, setFactureCreee] = useState<{ id: string; numero: string; total: number } | null>(null)
   const [msg, setMsg] = useState('')
   const [loading, setLoading] = useState(false)
   const [history, setHistory] = useState<Soumission[]>([])
@@ -85,7 +92,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
     if (!user) return
     const { data } = await supabase
       .from('soumissions')
-      .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,commentaire_manager,commentaire_caf,fichier_timesheet_url,fichier_livrable_url,fichier_facture_url')
+      .select('id,titre,status,periode_mois,periode_annee,heures_declarees,heures_retenues,montant_caf,commentaire_manager,commentaire_caf,fichier_timesheet_url,fichier_livrable_url,fichier_facture_url,facture_credit')
       .eq('prestataire_id', user.id)
       .order('created_at', { ascending: false })
     setHistory((data as any) ?? [])
@@ -98,13 +105,31 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
 
   useEffect(() => { loadHistory() }, [])
 
+  useEffect(() => {
+    if (!estCredit) return
+    if (!fileTS) { setLecture(null); setHeures(''); return }
+    let annule = false
+    ;(async () => {
+      try {
+        const XLSX = await import('xlsx')
+        const wb = XLSX.read(new Uint8Array(await fileTS.arrayBuffer()), { type: 'array' })
+        const l = lireFeuilleTemps(XLSX, wb, annee)
+        if (annule) return
+        setLecture(l); setHeures(l.erreur ? '' : l.total)
+      } catch {
+        if (!annule) { setLecture({ total: 0, heuresParMois: [], domaines: [], lignes: 0, horsExercice: 0, erreur: 'Ce fichier n’est pas un classeur Excel lisible.' }); setHeures('') }
+      }
+    })()
+    return () => { annule = true }
+  }, [fileTS, annee, estCredit])
+
   async function submit() {
     if (!titre.trim()) { setMsg('Donnez un titre à votre soumission.'); return }
+    if (!fileTS) { setMsg(estCredit ? 'Déposez votre feuille de temps annuelle (Excel).' : 'Le fichier Excel timesheet est obligatoire.'); return }
+    if (estCredit && lecture?.erreur) { setMsg('Erreur : ' + lecture.erreur); return }
     if (!heures || heures <= 0) { setMsg('Saisissez le nombre d\'heures déclarées.'); return }
-    if (!fileTS) { setMsg('Le fichier Excel timesheet est obligatoire.'); return }
     if (!estDirect && !estCredit && !fileLiv) { setMsg('Le fichier PDF livrable est obligatoire.'); return }
     if (!estDirect && !estCredit && !fileFac) { setMsg('Le fichier PDF facture est obligatoire.'); return }
-    if (estCredit && !fileFac) { setMsg('Joignez la facture simple correspondante.'); return }
 
     setLoading(true); setMsg('Envoi des fichiers…')
     try {
@@ -120,6 +145,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
         body: JSON.stringify({
           titre, periode_mois: estCredit ? null : mois, periode_annee: annee,
           heures_declarees: heures,
+          ...(estCredit ? { avec_prime: avecPrime } : {}),
           fichier_timesheet_url: urlTS,
           fichier_livrable_url: urlLiv || undefined,
           fichier_facture_url: urlFac || undefined,
@@ -127,8 +153,9 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
       })
       const json = await res.json()
       if (!res.ok) { setMsg('Erreur : ' + json.error); return }
-      setMsg(estCredit ? '✓ Feuille de temps annuelle envoyée à votre superviseur pour approbation.' : '✓ Timesheet envoyé à votre responsable pour validation.')
-      setTitre(''); setHeures('')
+      setMsg(estCredit ? '✓ Feuille de temps annuelle envoyée à votre superviseur pour approbation. Votre facture a été générée.' : '✓ Timesheet envoyé à votre responsable pour validation.')
+      if (json.facture) setFactureCreee({ id: json.id, numero: json.facture.numero, total: json.facture.total })
+      setTitre(''); setHeures(''); setLecture(null)
       setFileTS(null); setFileLiv(null); setFileFac(null)
       if (tsRef.current) tsRef.current.value = ''
       if (livRef.current) livRef.current.value = ''
@@ -442,7 +469,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
         </h3>
         <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: estCredit ? 14 : 20 }}>
           {estCredit
-            ? 'Feuille de temps de l’année (Excel), approuvée par votre superviseur, et facture simple correspondante : obligatoires. Un livrable est optionnel.'
+            ? 'Déposez votre feuille de temps de l’année (Excel). MyABED en lit les heures et génère votre facture, que vous pourrez télécharger. Un livrable est optionnel.'
             : estDirect
             ? 'Le timesheet Excel est obligatoire. Un livrable est optionnel.'
             : 'Joignez les trois fichiers obligatoires (timesheet, livrable, facture).'}
@@ -451,16 +478,15 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
           <div style={{ border: '1px solid var(--abed-border)', borderRadius: 10, marginBottom: 20, overflow: 'hidden' }}>
             <div style={{ padding: '10px 14px', fontSize: 12.5, color: '#374151', lineHeight: 1.5, background: '#f9fafb', borderBottom: '1px solid var(--abed-border)' }}>
               Une seule soumission pour l’exercice <strong>{annee}</strong>, à déposer au plus tard le <strong>25 décembre {annee} à 17 h</strong>.
-              Saisissez vos activités dans le classeur ci-dessous : la facture se calcule toute seule (onglet « Facture », à imprimer en PDF et faire signer).
+              Remplissez le modèle ci-dessous (une ligne par activité), faites-le approuver par votre superviseur, puis déposez-le : la facture est générée automatiquement.
             </div>
             <div style={{ padding: '12px 14px' }}>
               <div style={{ fontSize: 11, fontWeight: 700, letterSpacing: '.04em', textTransform: 'uppercase', color: '#6b7280', marginBottom: 8 }}>
-                Modèles à télécharger
+                Modèle à télécharger
               </div>
-              <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(240px, 1fr))', gap: 10 }}>
+              <div style={{ display: 'grid', gridTemplateColumns: 'minmax(0, 460px)', gap: 10 }}>
                 {[
-                  { href: '/modeles/Feuille_de_temps_et_facture_ABED.xlsx', titre: 'Feuille de temps et facture', detail: 'Classeur unique · la facture se calcule automatiquement (honoraires et prime de communication)' },
-                  { href: '/modeles/Modele_facture_prestation_credit_ABED.xlsx', titre: 'Facture seule', detail: 'Excel · à remplir à la main, signer, puis déposer en PDF' },
+                  { href: '/modeles/Modele_feuille_de_temps_annuelle_ABED.xlsx', titre: 'Feuille de temps annuelle', detail: 'Excel · activités, récapitulatif par mois, honoraires et prime de communication' },
                 ].map(m => (
                   <a key={m.href} href={m.href} download
                     style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 12px', borderRadius: 8, border: '1px solid var(--abed-border)',
@@ -500,14 +526,15 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
               onChange={e => setAnnee(+e.target.value)} />
           </div>
           <div className="field">
-            <label className="label">{estCredit ? 'Heures déclarées sur l’année *' : 'Heures déclarées *'}</label>
-            <input className="input" type="number" min={0.5} step={0.5}
-              value={heures} placeholder={estCredit ? 'ex : 480' : 'ex : 20'}
+            <label className="label">{estCredit ? 'Heures de l’année (lues dans la feuille)' : 'Heures déclarées *'}</label>
+            <input className="input" type="number" min={0.5} step={0.5} readOnly={estCredit}
+              style={estCredit ? { background: '#f9fafb', color: '#374151' } : undefined}
+              value={heures} placeholder={estCredit ? 'calculées à partir du fichier' : 'ex : 20'}
               onChange={e => setHeures(e.target.value ? +e.target.value : '')} />
           </div>
         </div>
 
-        <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: estDirect ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
+        <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: (estDirect || estCredit) ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
           <div className="field">
             <label className="label">{estCredit ? '📊 Feuille de temps annuelle (Excel) *' : '📊 Timesheet Excel *'}</label>
             <input ref={tsRef} className="input" type="file" accept=".xlsx,.xls,.csv"
@@ -518,18 +545,54 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
             <input ref={livRef} className="input" type="file" accept=".pdf,.doc,.docx"
               onChange={e => setFileLiv(e.target.files?.[0] ?? null)} />
           </div>
-          {!estDirect && (
+          {!estDirect && !estCredit && (
             <div className="field">
-              <label className="label">{estCredit ? '🧾 Facture simple (PDF) *' : '🧾 Facture PDF *'}</label>
+              <label className="label">🧾 Facture PDF *</label>
               <input ref={facRef} className="input" type="file" accept=".pdf"
                 onChange={e => setFileFac(e.target.files?.[0] ?? null)} />
             </div>
           )}
         </div>
 
+        {estCredit && lecture && (
+          lecture.erreur ? (
+            <p style={{ fontSize: 13, padding: '10px 14px', borderRadius: 8, marginBottom: 12, background: '#fee2e2', color: '#991b1b' }}>{lecture.erreur}</p>
+          ) : (
+            <div style={{ border: '1px solid var(--abed-border)', borderRadius: 10, padding: '12px 14px', marginBottom: 14, fontSize: 12.5, color: '#374151' }}>
+              <div style={{ fontWeight: 700, marginBottom: 6 }}>
+                Lu dans votre feuille : {lecture.total.toLocaleString('fr-FR')} h · {lecture.lignes} activité{lecture.lignes > 1 ? 's' : ''} · {lecture.heuresParMois.filter(h => h > 0).length} mois travaillé{lecture.heuresParMois.filter(h => h > 0).length > 1 ? 's' : ''}
+              </div>
+              <div style={{ display: 'grid', gap: 3 }}>
+                {lecture.domaines.map(d => (
+                  <div key={d.domaine} style={{ display: 'flex', justifyContent: 'space-between', gap: 12 }}>
+                    <span style={{ minWidth: 0 }}>{d.domaine}</span><span style={{ whiteSpace: 'nowrap', fontWeight: 600 }}>{d.heures.toLocaleString('fr-FR')} h</span>
+                  </div>
+                ))}
+              </div>
+              {lecture.horsExercice > 0 && (
+                <div style={{ marginTop: 6, color: '#6b7280' }}>{lecture.horsExercice} ligne(s) datée(s) d’une autre année ignorée(s).</div>
+              )}
+              <label style={{ display: 'flex', alignItems: 'center', gap: 8, marginTop: 10, fontWeight: 600, cursor: 'pointer' }}>
+                <input type="checkbox" checked={avecPrime} onChange={e => setAvecPrime(e.target.checked)} />
+                Inclure les frais de communication (barème, par mois travaillé)
+              </label>
+              <div style={{ marginTop: 6, color: '#6b7280' }}>La facture (taux horaire de votre niveau{avecPrime ? ', frais de communication par mois' : ''}) sera générée à l’envoi.</div>
+            </div>
+          )
+        )}
+
         {msg && (
           <p style={{ fontSize: 13, padding: '10px 14px', borderRadius: 8, marginBottom: 12,
             background: msgBg, color: msgColor }}>{msg}</p>
+        )}
+        {factureCreee && (
+          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 12, flexWrap: 'wrap',
+            border: '1px solid var(--abed-border)', borderRadius: 10, padding: '10px 14px', marginBottom: 12 }}>
+            <span style={{ fontSize: 13 }}>
+              Facture <strong>{factureCreee.numero}</strong> · {factureCreee.total.toLocaleString('fr-FR')} F CFA
+            </span>
+            <a className="btn secondary" style={{ fontSize: 12 }} href={`/api/timesheets/${factureCreee.id}/facture`}>↓ Télécharger ma facture (PDF)</a>
+          </div>
         )}
         <button className="btn" onClick={submit} disabled={loading}>
           {loading ? '⏳ Envoi en cours…' : 'Soumettre pour validation'}
@@ -579,6 +642,12 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                                 ↓ {lib}
                               </button>
                             ))}
+                            {s.facture_credit && (
+                              <a className="btn secondary" style={{ fontSize: 11, padding: '3px 8px' }} href={`/api/timesheets/${s.id}/facture`}
+                                title={`Télécharger la facture ${s.facture_credit.numero ?? ''} (PDF)`}>
+                                ↓ Facture {s.facture_credit.numero ?? ''}
+                              </a>
+                            )}
                           </div>
                         </td>
                         <td>
@@ -647,11 +716,11 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                                 <input type="file" accept=".pdf,.doc,.docx" style={{ display: 'block', fontSize: 11, marginTop: 4 }}
                                   onChange={e => setCorrFiles(r => ({ ...r, [s.id]: { ...r[s.id], liv: e.target.files?.[0] } }))} />
                               </div>
-                              <div>
+                              {s.periode_mois != null && <div>
                                 <label style={{ fontSize: 11, fontWeight: 600 }}>🧾 Facture</label>
                                 <input type="file" accept=".pdf" style={{ display: 'block', fontSize: 11, marginTop: 4 }}
                                   onChange={e => setCorrFiles(r => ({ ...r, [s.id]: { ...r[s.id], fac: e.target.files?.[0] } }))} />
-                              </div>
+                              </div>}
                             </div>
                             <button className="btn" style={{ fontSize: 12 }}
                               disabled={correctingSubmitting === s.id} onClick={() => corriger(s.id)}>

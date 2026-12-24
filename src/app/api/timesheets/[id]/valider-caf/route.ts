@@ -1,6 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
-import { calculerHonoraire, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
+import { calculerHonoraire, calculerHonoraireAnnuel, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
 
 export async function POST(
   req: NextRequest,
@@ -23,7 +23,7 @@ export async function POST(
 
   const { data: soum } = await supabase
     .from('soumissions')
-    .select('id, prestataire_id, titre, heures_retenues, status, prestataire:profiles!soumissions_prestataire_id_fkey(type_emploi, titre, seniorite)')
+    .select('id, prestataire_id, titre, heures_retenues, status, periode_mois, facture_credit, prestataire:profiles!soumissions_prestataire_id_fkey(type_emploi, titre, seniorite)')
     .eq('id', id).single()
 
   if (!soum) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
@@ -59,10 +59,15 @@ export async function POST(
     const fallbackDirect = tm['taux_horaire_direct_fcfa'] ?? tm['taux_horaire_fcfa'] ?? 1500
     const fallbackCredit = tm['taux_horaire_credit_fcfa'] ?? tm['taux_horaire_fcfa'] ?? 1500
 
-    const { taux: tauxFinal, montant: montant_caf, detailPrime } = calculerHonoraire({
+    // Feuille annuelle (crédit) : barème appliqué mois par mois, comme sur la facture générée.
+    const parMois = soum.periode_mois == null ? (soum.facture_credit as any)?.heuresParMois as number[] | undefined : undefined
+    const commun = {
       titre: prestataire?.titre, seniorite: prestataire?.seniorite, typeEmploi: prestataire?.type_emploi,
-      heures, baremes: (baremes ?? []) as BaremeHonoraireRow[], paliers, fallbackDirect, fallbackCredit,
-    })
+      baremes: (baremes ?? []) as BaremeHonoraireRow[], paliers, fallbackDirect, fallbackCredit,
+    }
+    const { taux: tauxFinal, montant: montant_caf, detailPrime } = parMois
+      ? calculerHonoraireAnnuel({ ...commun, heuresParMois: parMois, heures, avecPrime: (soum.facture_credit as any)?.avecPrime !== false })
+      : calculerHonoraire({ ...commun, heures })
 
     await supabase.from('soumissions').update({
       status: 'valide_caf',
