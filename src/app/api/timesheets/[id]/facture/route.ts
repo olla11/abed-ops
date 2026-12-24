@@ -2,6 +2,8 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
 import { genererFactureCreditPdf, type FactureCredit, type SignatureFacture } from '@/lib/facture-credit'
 import { circuitSArreteALaCAF } from '@/lib/circuit-timesheet'
+import { estFeminin } from '@/lib/genre'
+import { getTitulaireOfficiel } from '@/lib/titre-principal'
 
 export const maxDuration = 60
 
@@ -38,22 +40,40 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   const deSigne = soum.status === 'autorise_de' && !!soum.de_valide_le
 
   const supId = (supSigne && soum.valide_par) || soum.manager_id
-  const ids = [soum.prestataire_id, supId, cafSigne && soum.caf_valide_par, deSigne && soum.de_valide_par].filter(Boolean) as string[]
-  const { data: profils } = await admin.from('profiles').select('id, nom, prenoms, role, titre, type_emploi').in('id', ids)
+  // Étape pas encore franchie : l'intitulé s'accorde avec le/la titulaire du poste.
+  const [titCaf, titDe] = await Promise.all([getTitulaireOfficiel(admin, 'caf'), getTitulaireOfficiel(admin, 'de')])
+  const cafId = (cafSigne && soum.caf_valide_par) || titCaf?.id
+  const deId = (deSigne && soum.de_valide_par) || titDe?.id
+  const ids = [soum.prestataire_id, supId, cafId, deId, titDe?.id].filter(Boolean) as string[]
+  const { data: profils } = await admin.from('profiles').select('id, nom, prenoms, role, titre, type_emploi, civilite, genre').in('id', ids)
   const profil = (id: string | null | undefined) => (profils ?? []).find(p => p.id === id)
+
+  const feminin = (id: string | null | undefined) => {
+    const p = profil(id)
+    return p?.genre ? p.genre === 'F' : estFeminin(p?.civilite)
+  }
+  const accord = (id: string | null | undefined, m: string, fem: string) => feminin(id) ? fem : m
+  // Autorisation donnée par quelqu'un d'autre que le/la DE (ex. administrateur) :
+  // le titre reste celui du poste, précédé de « Pour ».
+  const deEnTitre = !deSigne || profil(deId)?.role === 'de'
+  const titreDe = deEnTitre
+    ? accord(deId, 'Le Directeur Exécutif', 'La Directrice Exécutive')
+    : accord(titDe?.id, 'Pour le Directeur Exécutif', 'Pour la Directrice Exécutive')
 
   const signer = (role: string, id: string | null | undefined, le: string | null): SignatureFacture =>
     ({ role, prenoms: profil(id)?.prenoms, nom: profil(id)?.nom, le })
   const signatures: SignatureFacture[] = [
-    signer('Le prestataire', soum.prestataire_id, f.signeLe ?? f.date),
-    signer('Le superviseur', supId, supSigne ? soum.valide_le : null),
-    signer('La CAF', cafSigne ? soum.caf_valide_par : null, cafSigne ? soum.caf_valide_le : null),
+    signer(accord(soum.prestataire_id, 'Le prestataire', 'La prestataire'), soum.prestataire_id, f.signeLe ?? f.date),
+    signer(accord(supId, 'Le superviseur', 'La superviseure'), supId, supSigne ? soum.valide_le : null),
+    signer(accord(cafId, 'Le CAF', 'La CAF'), cafSigne ? soum.caf_valide_par : null, cafSigne ? soum.caf_valide_le : null),
   ]
   if (!circuitSArreteALaCAF(profil(soum.prestataire_id))) {
-    signatures.push(signer('La Direction Exécutive', deSigne ? soum.de_valide_par : null, deSigne ? soum.de_valide_le : null))
+    signatures.push(signer(titreDe, deSigne ? soum.de_valide_par : null, deSigne ? soum.de_valide_le : null))
   }
   const pdf = await genererFactureCreditPdf(f, {
     signatures,
+    superviseurF: feminin(supId),
+    cafF: feminin(cafId),
     approuveeLe: supSigne ? soum.valide_le : null,
     heuresRetenues: supSigne ? soum.heures_retenues : null,
     montantValide: cafSigne ? soum.montant_caf : null,

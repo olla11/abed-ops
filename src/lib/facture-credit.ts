@@ -152,15 +152,19 @@ export function factureCreditHtml(f: FactureCredit, opts: {
   signatures?: SignatureFacture[]
   approuveeLe?: string | null
   heuresRetenues?: number | null   // fixées par le superviseur
-  montantValide?: number | null    // fixé par la CAF
+  montantValide?: number | null    // fixé par le/la CAF
+  superviseurF?: boolean           // accords : superviseure / la CAF
+  cafF?: boolean
 } = {}): string {
   // Le superviseur peut retenir moins d'heures que la feuille : la facture
   // signée doit alors le dire, sinon les signatures porteraient sur un autre montant.
+  const parSup = opts.superviseurF ? 'la superviseure' : 'le superviseur'
+  const parCaf = opts.cafF ? 'la CAF' : 'le CAF'
   const ecartHeures = opts.heuresRetenues != null && Math.abs(opts.heuresRetenues - f.totalHeures) > 0.001
   const ecartMontant = opts.montantValide != null && Math.round(opts.montantValide) !== Math.round(f.total)
   const reserve = [
-    ecartHeures ? `${h(opts.heuresRetenues!)} h retenues par le superviseur sur ${h(f.totalHeures)} h déclarées` : '',
-    ecartMontant ? `montant validé par la CAF : ${fcfa(opts.montantValide!)} F CFA (${nombreEnLettresFr(Math.round(opts.montantValide!))} francs CFA)` : '',
+    ecartHeures ? `${h(opts.heuresRetenues!)} h retenues par ${parSup} sur ${h(f.totalHeures)} h déclarées` : '',
+    ecartMontant ? `montant validé par ${parCaf} : ${fcfa(opts.montantValide!)} F CFA (${nombreEnLettresFr(Math.round(opts.montantValide!))} francs CFA)` : '',
   ].filter(Boolean).join(' ; ')
   const p = f.prestataire
   const lignes = f.lignes.map(l => `
@@ -245,9 +249,9 @@ export function factureCreditHtml(f: FactureCredit, opts: {
 
   <p class="lettres">Arrêtée la présente facture à la somme de <strong>${esc(nombreEnLettresFr(f.total))} francs CFA</strong>.</p>
   <p>Règlement par chèque bancaire au nom de : ${esc(p.nom)}</p>
-  <p>Pièce jointe : feuille de temps annuelle ${f.exercice}${opts.approuveeLe ? `, approuvée par le superviseur le ${jourBenin(opts.approuveeLe)}` : ''}</p>
+  <p>Pièce jointe : feuille de temps annuelle ${f.exercice}${opts.approuveeLe ? `, approuvée par ${parSup} le ${jourBenin(opts.approuveeLe)}` : ''}</p>
   ${reserve ? `<p class="reserve">${esc(reserve.charAt(0).toUpperCase() + reserve.slice(1))}.</p>` : ''}
-  ${f.source === 'flat' ? '<p class="note">Fonction non classée dans le barème : taux de repli appliqué, à confirmer par la CAF.</p>' : ''}
+  ${f.source === 'flat' ? '<p class="note">Fonction non classée dans le barème : taux de repli appliqué, à confirmer par ' + parCaf + '.</p>' : ''}
 
   <div class="sig">
     ${(opts.signatures ?? []).map(caseSignature).join('')}
