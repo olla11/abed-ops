@@ -72,6 +72,8 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
   const [commentRapMap, setCommentRapMap] = useState<Record<string, string>>({})
   const [needsJustif, setNeedsJustif] = useState<string | null>(null)
   const [submitting, setSubmitting] = useState<string | null>(null)
+  // Dossier dont le superviseur modifie les heures ; sinon les heures déclarées sont retenues telles quelles.
+  const [modifHeures, setModifHeures] = useState<string | null>(null)
 
   async function load() {
     const { data: { user } } = await supabase.auth.getUser()
@@ -125,24 +127,29 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
   useEffect(() => { load() }, [])
 
   async function valider(id: string) {
-    const h = heuresMap[id]
-    if (!h || h <= 0) { alert('Saisissez les heures retenues.'); return }
     const soum = items.find(s => s.id === id)
-    if (soum && +h < soum.heures_declarees && !justifMap[id]?.trim()) {
+    const avecModif = modifHeures === id
+    const h = avecModif ? heuresMap[id] : soum?.heures_declarees
+    if (!h || h <= 0) { alert('Saisissez les heures retenues.'); return }
+    if (avecModif && soum && +h < soum.heures_declarees && !justifMap[id]?.trim()) {
       setNeedsJustif(id); return
     }
     setSubmitting(id)
     const res = await fetch(`/api/timesheets/${id}/valider-tech`, {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ action: 'valider', heures_retenues: h, justification_heures: justifMap[id] }),
+      body: JSON.stringify({ action: 'valider', heures_retenues: h, justification_heures: avecModif ? justifMap[id] : null }),
     })
     const json = await res.json()
     if (!res.ok) {
-      if (json.requiresJustification) { setNeedsJustif(id); setSubmitting(null); return }
-      alert('Erreur : ' + json.error)
+      if (json.requiresJustification && avecModif) { setNeedsJustif(id); setSubmitting(null); return }
+      // Validation directe refusée : la feuille a été corrigée depuis l'affichage.
+      alert(json.requiresJustification
+        ? 'Les heures déclarées ont changé entre-temps. La liste va être actualisée : relisez avant de valider.'
+        : 'Erreur : ' + json.error)
+      setSubmitting(null); load(); return
     }
-    setSubmitting(null); setNeedsJustif(null); load()
+    setSubmitting(null); setNeedsJustif(null); setModifHeures(null); load()
   }
 
   async function rejeter(id: string, action: string) {
@@ -202,7 +209,9 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
 
         {paginate(items, pageItems).map(s => {
           const isOpen = expanded === s.id
-          const h = heuresMap[s.id]
+          const enModif = modifHeures === s.id
+          const h = enModif ? heuresMap[s.id] : s.heures_declarees
+          const heuresFr = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 })
           const optsCalc = {
             titre: s.prestataire?.titre, seniorite: s.prestataire?.seniorite, typeEmploi: s.prestataire?.type_emploi,
             heures: h ? +h : 0, baremes, paliers, fallbackDirect: tauxDirect, fallbackCredit: tauxCredit,
@@ -256,18 +265,22 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                   </div>
 
                   <div style={{ display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
-                    <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
+                    {!enModif && (
+                      <span style={{ fontSize: 14 }}>Heures déclarées : <strong>{heuresFr(s.heures_declarees)} h</strong></span>
+                    )}
+                    {enModif && <div style={{ display: 'flex', alignItems: 'center', gap: 8 }}>
                       <label className="label" style={{ marginBottom: 0, whiteSpace: 'nowrap' }}>
                         Heures retenues *
                       </label>
-                      <input className="input" type="number" min={0} step={0.5} style={{ width: 90 }}
+                      <input className="input" type="number" min={0} step={0.25} autoFocus style={{ width: 110 }}
                         value={heuresMap[s.id] ?? ''}
                         onChange={e => {
                           const v = e.target.value ? +e.target.value : ''
                           setHeuresMap(m => ({ ...m, [s.id]: v }))
                           if (needsJustif === s.id) setNeedsJustif(null)
                         }} />
-                    </div>
+                      <span style={{ fontSize: 12, color: 'var(--abed-muted)' }}>sur {heuresFr(s.heures_declarees)} h déclarées</span>
+                    </div>}
                     <span style={{ fontSize: 13, color: 'var(--abed-muted)' }}>
                       → <strong>{montantEstimé} FCFA</strong> (× {calc.taux.toLocaleString('fr-FR')} F/h{calc.prime > 0 ? ` + ${calc.prime.toLocaleString('fr-FR')} F prime` : ''})
                     </span>
@@ -278,7 +291,7 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                     )}
                   </div>
 
-                  {needsJustif === s.id && (
+                  {enModif && (needsJustif === s.id || (!!h && +h < s.heures_declarees)) && (
                     <div style={{ background: '#fef3c7', border: '1px solid #f59e0b', borderRadius: 8, padding: 12 }}>
                       <p style={{ fontSize: 13, color: '#92400e', fontWeight: 600, marginBottom: 6 }}>
                         ⚠️ Les heures retenues ({heuresMap[s.id]}) sont inférieures aux déclarées ({s.heures_declarees}).
@@ -302,7 +315,17 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button className="btn" style={{ background: '#166534', fontSize: 13 }}
                       disabled={submitting === s.id} onClick={() => valider(s.id)}>
-                      ✓ Valider techniquement
+                      {submitting === s.id ? '⏳ Validation…' : `✓ Valider ${enModif ? 'avec' : 'les'} ${h ? heuresFr(+h) : '…'} h`}
+                    </button>
+                    <button className="btn secondary" style={{ fontSize: 13 }}
+                      disabled={submitting === s.id}
+                      onClick={() => {
+                        setNeedsJustif(null)
+                        if (enModif) { setModifHeures(null); return }
+                        setHeuresMap(m => ({ ...m, [s.id]: s.heures_declarees }))
+                        setModifHeures(s.id)
+                      }}>
+                      {enModif ? 'Annuler la modification' : 'Modifier les heures'}
                     </button>
                     <button className="btn danger" style={{ fontSize: 13 }}
                       disabled={submitting === s.id} onClick={() => rejeter(s.id, 'corriger_ts')}>
