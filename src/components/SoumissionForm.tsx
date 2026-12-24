@@ -604,7 +604,13 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
         <div className="card">
           <h3 style={{ marginBottom: 16 }}>Mes soumissions</h3>
           <div className="table-wrap">
-            <table style={{ minWidth: 820 }}>
+            {/* Largeurs fixées par colonne : table-layout est « fixed », des colonnes
+                égales tronquaient les boutons Corriger / Supprimer. */}
+            <table style={{ minWidth: 980 }}>
+              <colgroup>
+                <col /><col style={{ width: 100 }} /><col style={{ width: 82 }} /><col style={{ width: 82 }} />
+                <col style={{ width: 112 }} /><col style={{ width: 150 }} /><col style={{ width: 140 }} /><col style={{ width: 186 }} />
+              </colgroup>
               <thead>
                 <tr><th>Titre</th><th>Période</th><th>H décl.</th><th>H ret.</th><th>Montant</th><th>Statut</th><th>Fichiers</th><th></th></tr>
               </thead>
@@ -617,7 +623,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                   return (
                     <Fragment key={s.id}>
                       <tr>
-                        <td style={{ fontWeight: 500 }}>{s.titre}</td>
+                        <td style={{ fontWeight: 500, whiteSpace: 'normal' }}>{s.titre}</td>
                         <td style={{ fontSize: 12 }}>{periodeCourte(s.periode_mois, s.periode_annee)}</td>
                         <td style={{ fontSize: 12 }}>{s.heures_declarees} h</td>
                         <td style={{ fontSize: 12 }}>{s.heures_retenues != null ? `${s.heures_retenues} h` : '—'}</td>
@@ -625,7 +631,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                           {s.montant_caf != null ? `${s.montant_caf.toLocaleString('fr-FR')} F` : '—'}
                         </td>
                         <td>
-                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 999,
+                          <span style={{ display: 'inline-block', padding: '2px 8px', borderRadius: 999, whiteSpace: 'normal',
                             fontSize: 11, fontWeight: 600, background: st.color + '22', color: st.color }}>
                             {st.label}
                           </span>

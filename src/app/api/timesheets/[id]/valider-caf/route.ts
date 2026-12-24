@@ -1,5 +1,8 @@
 import { NextRequest, NextResponse } from 'next/server'
-import { createClient } from '@/lib/supabase-server'
+import { createClient, createAdminClient } from '@/lib/supabase-server'
+import { circuitSArreteALaCAF } from '@/lib/circuit-timesheet'
+import { ajouterAuPayRoll } from '@/lib/pay-roll'
+import { periodeNom } from '@/lib/periode-soumission'
 import { calculerHonoraire, calculerHonoraireAnnuel, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
 
 export async function POST(
@@ -23,7 +26,7 @@ export async function POST(
 
   const { data: soum } = await supabase
     .from('soumissions')
-    .select('id, prestataire_id, titre, heures_retenues, status, periode_mois, facture_credit, prestataire:profiles!soumissions_prestataire_id_fkey(type_emploi, titre, seniorite)')
+    .select('id, prestataire_id, titre, heures_retenues, status, periode_mois, periode_annee, facture_credit, prestataire:profiles!soumissions_prestataire_id_fkey(nom, prenoms, role, type_emploi, titre, seniorite)')
     .eq('id', id).single()
 
   if (!soum) return NextResponse.json({ error: 'introuvable' }, { status: 404 })
@@ -69,8 +72,12 @@ export async function POST(
       ? calculerHonoraireAnnuel({ ...commun, heuresParMois: parMois, heures, avecPrime: (soum.facture_credit as any)?.avecPrime !== false })
       : calculerHonoraire({ ...commun, heures })
 
-    await supabase.from('soumissions').update({
-      status: 'valide_caf',
+    // DE prestataire à crédit : pas de signature DE en dernière position (il
+    // signerait sa propre facture) — la validation CAF clôt le circuit.
+    const finCircuit = circuitSArreteALaCAF(prestataire)
+
+    const { error: majErr } = await supabase.from('soumissions').update({
+      status: finCircuit ? 'autorise_de' : 'valide_caf',
       montant_caf,
       montant: montant_caf,
       caf_valide_par: user.id,
@@ -78,6 +85,25 @@ export async function POST(
       commentaire_caf: null,
       corrige_le: null,
     }).eq('id', id)
+    if (majErr) return NextResponse.json({ error: majErr.message }, { status: 400 })
+
+    if (finCircuit) {
+      await ajouterAuPayRoll(createAdminClient(), {
+        sourceType: 'timesheet',
+        sourceId: id,
+        beneficiaireId: soum.prestataire_id,
+        beneficiaireNom: `${prestataire?.prenoms ?? ''} ${prestataire?.nom ?? ''}`.trim() || soum.titre,
+        objet: `${soum.titre} — ${periodeNom(soum.periode_mois, soum.periode_annee)}`,
+        montant: montant_caf,
+      })
+      await supabase.from('notifications').insert({
+        user_id: soum.prestataire_id,
+        titre: 'Timesheet validé par la CAF ✓',
+        message: `${soum.titre} : ${heures} h × ${tauxFinal.toLocaleString('fr-FR')} F${detailPrime} = ${montant_caf.toLocaleString('fr-FR')} FCFA. Le paiement va être traité par la CAF.`,
+        lien: '/timesheets',
+      })
+      return NextResponse.json({ ok: true })
+    }
 
     await supabase.from('notifications').insert({
       user_id: soum.prestataire_id,

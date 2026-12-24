@@ -11,6 +11,8 @@ import { TITRE_LABELS } from '@/lib/roles'
 import { LOGO_COLOR_PNG_B64 } from '@/lib/logo-color-b64'
 import { nombreEnLettresFr } from '@/lib/nombre-en-lettres'
 import type { LectureFeuilleTemps } from '@/lib/feuille-temps-annuelle'
+import { BRITTANY_SIGNATURE_FONT_DATA_URI } from '@/lib/signature-font-data'
+import { formatSignatureDisplayName } from '@/lib/signature-name'
 
 export type FactureCredit = {
   numero: string
@@ -27,6 +29,15 @@ export type FactureCredit = {
   total: number
   source: 'bareme' | 'flat'
   avecPrime: boolean
+  signeLe?: string             // ISO — dépôt (ou dernière correction) de la feuille : vaut signature du prestataire
+}
+
+// Une case de signature au bas de la facture. `le` vide = étape pas encore franchie.
+export type SignatureFacture = {
+  role: string
+  prenoms?: string | null
+  nom?: string | null
+  le?: string | null           // ISO ou AAAA-MM-JJ
 }
 
 export const ABED_FACTURATION = {
@@ -110,6 +121,7 @@ export async function construireFactureCredit(admin: SupabaseClient, opts: {
     total: calc.montant,
     source: calc.source,
     avecPrime,
+    signeLe: new Date().toISOString(),
   }
 }
 
@@ -119,7 +131,37 @@ const fcfa = (n: number) => `${Math.round(n).toLocaleString('fr-FR').replace(/\u
 const h = (n: number) => n.toLocaleString('fr-FR', { maximumFractionDigits: 2 }).replace(/\u202f|\u00a0/g, ' ')
 const dateFr = (iso: string) => { const [a, m, j] = iso.slice(0, 10).split('-'); return `${j}/${m}/${a}` }
 
-export function factureCreditHtml(f: FactureCredit, opts: { approuveeLe?: string | null; superviseur?: string | null } = {}): string {
+// Date (heure du Bénin) d'un horodatage ISO, ou date simple telle quelle.
+const jourBenin = (iso: string) => dateFr(iso.length > 10
+  ? new Date(iso).toLocaleDateString('en-CA', { timeZone: 'Africa/Porto-Novo' }) : iso)
+
+// Même rendu que les TdR, bons de commande et contrats : nom en cursive + date.
+function caseSignature(s: SignatureFacture): string {
+  const nom = `${s.prenoms ?? ''} ${s.nom ?? ''}`.trim()
+  const cursif = formatSignatureDisplayName(s.prenoms, s.nom)
+  const taille = Math.max(12, Math.min(19, Math.floor(300 / Math.max(cursif.length, 1))))
+  return `<div class="sig-case">
+      <div class="sig-role">${esc(s.role)}</div>
+      <div class="sig-zone">${s.le ? `<span class="sig-cursive" style="font-size:${taille}pt">${esc(cursif)}</span>` : ''}</div>
+      <div class="sig-nom">${esc(nom) || '&nbsp;'}</div>
+      ${s.le ? `<div class="sig-ok">✓ Signé le ${jourBenin(s.le)}</div>` : '<div class="sig-att">En attente de signature</div>'}
+    </div>`
+}
+
+export function factureCreditHtml(f: FactureCredit, opts: {
+  signatures?: SignatureFacture[]
+  approuveeLe?: string | null
+  heuresRetenues?: number | null   // fixées par le superviseur
+  montantValide?: number | null    // fixé par la CAF
+} = {}): string {
+  // Le superviseur peut retenir moins d'heures que la feuille : la facture
+  // signée doit alors le dire, sinon les signatures porteraient sur un autre montant.
+  const ecartHeures = opts.heuresRetenues != null && Math.abs(opts.heuresRetenues - f.totalHeures) > 0.001
+  const ecartMontant = opts.montantValide != null && Math.round(opts.montantValide) !== Math.round(f.total)
+  const reserve = [
+    ecartHeures ? `${h(opts.heuresRetenues!)} h retenues par le superviseur sur ${h(f.totalHeures)} h déclarées` : '',
+    ecartMontant ? `montant validé par la CAF : ${fcfa(opts.montantValide!)} F CFA (${nombreEnLettresFr(Math.round(opts.montantValide!))} francs CFA)` : '',
+  ].filter(Boolean).join(' ; ')
   const p = f.prestataire
   const lignes = f.lignes.map(l => `
       <tr><td>${esc(l.domaine)}</td><td class="n">${h(l.heures)}</td><td class="n">${fcfa(f.taux)}</td><td class="n">${fcfa(l.montant)}</td></tr>`).join('')
@@ -151,9 +193,16 @@ export function factureCreditHtml(f: FactureCredit, opts: { approuveeLe?: string
   tr.tot td { background: #e2e2e2; font-weight: 700; font-size: 11.5pt; border-top: 2px solid #595959; border-bottom: 2px solid #595959; }
   .lettres { margin: 12px 0 4px; }
   .note { font-size: 8.5pt; color: #7f7f7f; margin-top: 4px; }
-  .sig { display: flex; gap: 28px; margin-top: 26px; }
-  .sig > div { flex: 1; height: 105px; border-top: 1px solid #bfbfbf; padding-top: 6px; font-weight: 700; font-size: 9.5pt; }
-  .sig span { display: block; font-weight: 400; color: #595959; margin-top: 3px; font-size: 9pt; }
+  @font-face { font-family: 'BrittanySignature'; src: url('${BRITTANY_SIGNATURE_FONT_DATA_URI}') format('truetype'); font-weight: normal; font-style: normal; }
+  .reserve { margin-top: 10px; padding: 7px 10px; border: 1px solid #bfbfbf; background: #f4f4f4; font-weight: 700; }
+  .sig { display: flex; gap: 14px; margin-top: 24px; break-inside: avoid; page-break-inside: avoid; }
+  .sig-case { flex: 1 1 0; min-width: 0; border-top: 1px solid #bfbfbf; padding-top: 6px; }
+  .sig-role { font-weight: 700; font-size: 9pt; }
+  .sig-zone { height: 52px; display: flex; align-items: center; }
+  .sig-cursive { font-family: 'BrittanySignature', cursive; line-height: 1; color: #1e3a8a; white-space: nowrap; }
+  .sig-nom { font-size: 8.5pt; font-weight: 700; }
+  .sig-ok { font-size: 8pt; color: #404040; margin-top: 2px; }
+  .sig-att { font-size: 8pt; color: #9a9a9a; margin-top: 2px; }
   .pied { position: fixed; bottom: 0; left: 0; right: 0; text-align: center; font-size: 7.5pt; color: #9a9a9a; }
 </style></head><body>
   <div class="tete">
@@ -196,12 +245,12 @@ export function factureCreditHtml(f: FactureCredit, opts: { approuveeLe?: string
 
   <p class="lettres">Arrêtée la présente facture à la somme de <strong>${esc(nombreEnLettresFr(f.total))} francs CFA</strong>.</p>
   <p>Règlement par chèque bancaire au nom de : ${esc(p.nom)}</p>
-  <p>Pièce jointe : feuille de temps annuelle ${f.exercice}${opts.approuveeLe ? `, approuvée par le superviseur le ${dateFr(opts.approuveeLe)}` : ''}</p>
+  <p>Pièce jointe : feuille de temps annuelle ${f.exercice}${opts.approuveeLe ? `, approuvée par le superviseur le ${jourBenin(opts.approuveeLe)}` : ''}</p>
+  ${reserve ? `<p class="reserve">${esc(reserve.charAt(0).toUpperCase() + reserve.slice(1))}.</p>` : ''}
   ${f.source === 'flat' ? '<p class="note">Fonction non classée dans le barème : taux de repli appliqué, à confirmer par la CAF.</p>' : ''}
 
   <div class="sig">
-    <div>Le prestataire<span>${esc(p.nom)} — date et signature</span></div>
-    <div>Le superviseur<span>${opts.superviseur ? `${esc(opts.superviseur)} — ` : ''}nom, date et signature</span></div>
+    ${(opts.signatures ?? []).map(caseSignature).join('')}
   </div>
 
   <div class="pied">Facture générée par MyABED à partir de la feuille de temps annuelle déposée · ${esc(f.numero)}</div>
@@ -215,6 +264,8 @@ export async function genererFactureCreditPdf(f: FactureCredit, opts: Parameters
   try {
     const page = await browser.newPage()
     await page.setContent(factureCreditHtml(f, opts), { waitUntil: 'load' })
+    // Police de signature embarquée : attendre qu'elle soit prête avant d'imprimer.
+    await page.evaluate(async () => { await document.fonts.ready })
     return Buffer.from(await page.pdf({ format: 'A4', printBackground: true, preferCSSPageSize: true }))
   } finally {
     await browser.close()

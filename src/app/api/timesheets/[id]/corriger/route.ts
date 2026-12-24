@@ -46,6 +46,7 @@ export async function POST(
   // Feuille de temps annuelle : seule l'année se corrige, elle reste annuelle.
   if (soum.periode_mois == null) periode_mois = null
 
+  let retourSuperviseur = false
   const updates: Record<string, any> = { corrige_le: new Date().toISOString() }
   if (fichier_timesheet_url) updates.fichier_timesheet_url = fichier_timesheet_url
   if (fichier_livrable_url) updates.fichier_livrable_url = fichier_livrable_url
@@ -66,6 +67,13 @@ export async function POST(
     if ('erreur' in res) return NextResponse.json({ error: res.erreur }, { status: 400 })
     updates.facture_credit = res.facture
     updates.heures_declarees = res.facture.totalHeures
+
+    // La facture porte les signatures des valideurs : si son contenu change
+    // après la validation du superviseur, celui-ci doit revalider.
+    if (soum.status === 'valide_tech') {
+      retourSuperviseur = true
+      Object.assign(updates, { status: 'soumis', heures_retenues: null, justification_heures: null, valide_par: null, valide_le: null })
+    }
   }
 
   const { error } = await admin.from('soumissions').update(updates).eq('id', id)
@@ -76,7 +84,7 @@ export async function POST(
     ? `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » (période corrigée : ${periodeCourte(periode_mois ?? soum.periode_mois, periode_annee ?? soum.periode_annee)}) — relisez la nouvelle version avant de le traiter.`
     : `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » — relisez la nouvelle version avant de le traiter.`
 
-  if (soum.status === 'soumis' && soum.manager_id) {
+  if ((soum.status === 'soumis' || retourSuperviseur) && soum.manager_id) {
     await admin.from('notifications').insert({ user_id: soum.manager_id, titre: 'Dossier mis à jour', message, lien: '/timesheets' })
   } else if (soum.status === 'valide_tech') {
     const { data: cafs } = await admin.from('profiles').select('id').eq('role', 'caf').eq('archived', false)
