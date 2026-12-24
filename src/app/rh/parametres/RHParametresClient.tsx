@@ -140,7 +140,7 @@ function PaieParametresSection() {
             ) : (
               <input type="number" style={{ ...inputStyle, width: 140 }} value={t.jusqua ?? ''} onChange={e => updateTranche(i, 'jusqua', e.target.value)} />
             )}
-            <span style={{ fontSize: 12, color: 'var(--abed-muted)' }}>FCFA — taux</span>
+            <span style={{ fontSize: 12, color: 'var(--abed-muted)' }}>XOF — taux</span>
             <input type="number" step="0.5" style={{ ...inputStyle, width: 80 }} value={t.taux} onChange={e => updateTranche(i, 'taux', e.target.value)} />
             <span style={{ fontSize: 12, color: 'var(--abed-muted)' }}>%</span>
             {bareme.length > 1 && (

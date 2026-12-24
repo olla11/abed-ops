@@ -146,14 +146,14 @@ export function construireExpressionBesoinHtml(d: ExpressionBesoinPdfData): stri
         <th style="width:36px;">N°</th>
         <th>Désignation</th>
         <th style="width:70px;">Quantité</th>
-        <th style="width:120px;">Montant estimé<br/>(FCFA)</th>
+        <th style="width:120px;">Montant estimé<br/>(XOF)</th>
         <th style="width:120px;">Référence</th>
       </tr>
     </thead>
     <tbody>
       ${lignesHtml}
       <tr class="total">
-        <td colspan="3">TOTAL (FCFA)</td>
+        <td colspan="3">TOTAL (XOF)</td>
         <td class="num">${fmt(d.montantTotal)}</td>
         <td></td>
       </tr>

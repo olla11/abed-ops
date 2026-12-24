@@ -20,7 +20,7 @@ export const DEFAULT_FIELDS: FieldDef[] = [
   { key: 'code_budgetaire', label: 'Code budgétaire',                  type: 'select_code',    required: true,  visible: true, builtin: true },
   { key: 'projet',          label: 'Projet / Programme concerné',      type: 'select_projet',  required: true,  visible: true, builtin: true },
   { key: 'nature_depense',  label: 'Nature de la dépense',             type: 'select_nature',  required: true,  visible: true, builtin: true },
-  { key: 'montant',         label: 'Montant demandé (FCFA)',           type: 'number',         required: true,  visible: true, builtin: true },
+  { key: 'montant',         label: 'Montant demandé (XOF)',           type: 'number',         required: true,  visible: true, builtin: true },
   { key: 'mode_paiement',   label: 'Mode de paiement',                 type: 'select_mode',    required: true,  visible: true, builtin: true },
   { key: 'beneficiaire',    label: 'Fournisseur / Bénéficiaire',       type: 'text',           required: true,  visible: true, builtin: true },
   { key: 'reference_piece', label: 'Référence pièce justificative',    type: 'text',           required: true,  visible: true, builtin: true },

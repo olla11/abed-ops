@@ -179,7 +179,7 @@ export async function envoyerAppelDeFondsCircuit(admin: AdminClient, opts: {
   await admin.from('notifications').insert({
     user_id: de.id,
     titre: 'Appel de fonds à signer',
-    message: `Appel de fonds N° ${appel.numero} — ${Number(appel.montant_total).toLocaleString('fr-FR')} FCFA.`,
+    message: `Appel de fonds N° ${appel.numero} — ${Number(appel.montant_total).toLocaleString('fr-FR')} XOF.`,
     lien: `/signatures/${demande.id}/signer`,
   })
   if (de.email) {
@@ -193,7 +193,7 @@ export async function envoyerAppelDeFondsCircuit(admin: AdminClient, opts: {
           <p>Un appel de fonds attend votre signature :</p>
           <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin:16px 0;">
             <p style="margin:0;font-size:16px;font-weight:700;">Appel de fonds N° ${appel.numero}</p>
-            <p style="margin:8px 0 0;color:#6b7280;">${Number(appel.montant_total).toLocaleString('fr-FR')} FCFA</p>
+            <p style="margin:8px 0 0;color:#6b7280;">${Number(appel.montant_total).toLocaleString('fr-FR')} XOF</p>
           </div>
           <a href="${APP_URL}/signatures" style="display:inline-block;padding:10px 22px;background:#16a34a;color:white;border-radius:8px;text-decoration:none;font-weight:700;">
             Voir le document

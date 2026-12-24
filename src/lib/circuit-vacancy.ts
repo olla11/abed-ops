@@ -215,7 +215,7 @@ export async function autoSkipRapportAllocation(admin: Admin, rapportId: string)
         await admin.from('notifications').insert({
           user_id: r.prestataire_id,
           titre: '✓ Allocation autorisée',
-          message: `Votre rapport a été autorisé. Montant : ${Number(r.montant_allocation).toLocaleString('fr-FR')} FCFA.`,
+          message: `Votre rapport a été autorisé. Montant : ${Number(r.montant_allocation).toLocaleString('fr-FR')} XOF.`,
           lien: '/timesheets',
         })
       }

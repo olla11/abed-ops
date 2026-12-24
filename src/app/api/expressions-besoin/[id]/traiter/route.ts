@@ -107,7 +107,7 @@ export async function POST(
         tasks.push(admin.from('notifications').insert({
           user_id: u.id,
           titre: 'Expression de besoin à autoriser',
-          message: `${expression.nom_demandeur} — ${expression.projet_service} — ${Number(expression.montant_total).toLocaleString('fr-FR')} FCFA`,
+          message: `${expression.nom_demandeur} — ${expression.projet_service} — ${Number(expression.montant_total).toLocaleString('fr-FR')} XOF`,
           lien: '/de/besoins',
         }))
         if (u.email) {
@@ -138,7 +138,7 @@ function buildEmailDemandeur({ expression, status, commentaire }: any) {
       <p>Votre expression de besoin a été <strong>${status}</strong>.</p>
       <table style="width:100%;border-collapse:collapse;margin:12px 0;">
         <tr><td style="font-weight:600;padding:5px 0;width:160px;">Projet / Service</td><td>${expression.projet_service}</td></tr>
-        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td>${Number(expression.montant_total).toLocaleString('fr-FR')} FCFA</td></tr>
+        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td>${Number(expression.montant_total).toLocaleString('fr-FR')} XOF</td></tr>
         ${commentaire ? `<tr><td style="font-weight:600;padding:5px 0;">Motif</td><td>${commentaire}</td></tr>` : ''}
       </table>
       <a href="${appUrl}/besoins" style="display:inline-block;background:#166534;color:white;padding:10px 20px;border-radius:6px;text-decoration:none;font-weight:600;margin-top:8px;">Voir mes demandes →</a>
@@ -160,7 +160,7 @@ function buildEmailTraiteur({ expression, nom }: any) {
       <table style="width:100%;border-collapse:collapse;margin:12px 0;">
         <tr><td style="font-weight:600;padding:5px 0;width:160px;">Demandeur</td><td>${expression.nom_demandeur}</td></tr>
         <tr><td style="font-weight:600;padding:5px 0;">Projet / Service</td><td>${expression.projet_service}</td></tr>
-        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td><strong>${Number(expression.montant_total).toLocaleString('fr-FR')} FCFA</strong></td></tr>
+        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td><strong>${Number(expression.montant_total).toLocaleString('fr-FR')} XOF</strong></td></tr>
       </table>
       <a href="${appUrl}/de/besoins" style="display:inline-block;background:#166534;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;margin-top:8px;">Traiter →</a>
       <p style="font-size:12px;color:#6b7280;margin-top:20px;">ABED-ONG · contact@abedong.org</p>

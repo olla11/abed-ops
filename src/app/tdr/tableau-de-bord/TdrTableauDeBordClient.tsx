@@ -33,7 +33,7 @@ const AMBER = '#b45309'
 const RED = '#991b1b'
 const BAR_COLORS = ['#63a521', '#4d8019', '#2f5496', '#7c9c6b', '#9ca3af', '#b45309', '#0369a1', '#991b1b', '#6b7280', '#166534']
 
-function fmt(n: number) { return Math.round(n).toLocaleString('fr-FR') + ' FCFA' }
+function fmt(n: number) { return Math.round(n).toLocaleString('fr-FR') + ' XOF' }
 function nomResponsable(t: TdrDashboardRow) { return t.initiateur ? `${t.initiateur.prenoms} ${t.initiateur.nom}` : 'Inconnu' }
 
 function agreger(label: string, items: TdrDashboardRow[]): Ligne {
@@ -227,19 +227,19 @@ export default function TdrTableauDeBordClient({ tdrs, factures }: { tdrs: TdrDa
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(filtered.map(t => ({
         Numéro: t.numero ?? '', Activité: t.titre_activite, Statut: TDR_STATUT_LABELS[t.statut as keyof typeof TDR_STATUT_LABELS] ?? t.statut,
         Projet: t.projet ?? '', Responsable: nomResponsable(t),
-        'Budget approuvé (FCFA)': t.budget_total_valide ?? 0, 'Dépensé (FCFA)': t.montant_depense ?? 0,
-        'Solde (FCFA)': (t.budget_total_valide ?? 0) - (t.montant_depense ?? 0),
+        'Budget approuvé (XOF)': t.budget_total_valide ?? 0, 'Dépensé (XOF)': t.montant_depense ?? 0,
+        'Solde (XOF)': (t.budget_total_valide ?? 0) - (t.montant_depense ?? 0),
         '% exécution': t.budget_total_valide ? Math.round((t.montant_depense ?? 0) / t.budget_total_valide * 1000) / 10 : 0,
         'Exécution finale': t.execution_statut ?? '',
       }))), 'TdR')
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(parStatut.filter(l => l.nb > 0).map(l => ({
-        Statut: l.label, 'Nb TdR': l.nb, 'Budget (FCFA)': l.budget, 'Dépensé (FCFA)': l.depense, 'Solde (FCFA)': l.solde, '% exéc.': l.pct,
+        Statut: l.label, 'Nb TdR': l.nb, 'Budget (XOF)': l.budget, 'Dépensé (XOF)': l.depense, 'Solde (XOF)': l.solde, '% exéc.': l.pct,
       }))), 'Par statut')
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(parProjet.map(l => ({
-        Projet: l.label, 'Nb TdR': l.nb, 'Budget (FCFA)': l.budget, 'Dépensé (FCFA)': l.depense, 'Solde (FCFA)': l.solde, '% exéc.': l.pct,
+        Projet: l.label, 'Nb TdR': l.nb, 'Budget (XOF)': l.budget, 'Dépensé (XOF)': l.depense, 'Solde (XOF)': l.solde, '% exéc.': l.pct,
       }))), 'Par projet')
       XLSX.utils.book_append_sheet(wb, XLSX.utils.json_to_sheet(parResponsable.map(l => ({
-        Responsable: l.label, 'Nb TdR': l.nb, 'Budget (FCFA)': l.budget, 'Dépensé (FCFA)': l.depense, 'Solde (FCFA)': l.solde, '% exéc.': l.pct,
+        Responsable: l.label, 'Nb TdR': l.nb, 'Budget (XOF)': l.budget, 'Dépensé (XOF)': l.depense, 'Solde (XOF)': l.solde, '% exéc.': l.pct,
       }))), 'Par responsable')
       XLSX.writeFile(wb, `tableau-de-bord-tdr-${new Date().toISOString().slice(0, 10)}.xlsx`)
     } finally {

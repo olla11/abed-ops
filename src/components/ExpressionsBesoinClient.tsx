@@ -86,7 +86,7 @@ export default function ExpressionsBesoinClient({ role, userId }: { role: string
                       <strong>{e.projet_service}</strong>
                       <div style={{ fontSize: 12, color: 'var(--abed-muted)', marginTop: 2 }}>
                         <strong style={{ color: 'var(--abed-green)' }}>
-                          {Number(e.montant_total).toLocaleString('fr-FR')} FCFA
+                          {Number(e.montant_total).toLocaleString('fr-FR')} XOF
                         </strong>
                         {' '}— {new Date(e.created_at).toLocaleDateString('fr-FR')}
                       </div>

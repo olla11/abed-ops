@@ -345,7 +345,7 @@ export function construireContratHtml(d: ContratPdfData): string {
     ${d.direction ? `<div class="row"><span class="label">Direction :</span><span class="value">${d.direction}</span></div>` : ''}
     <div class="row"><span class="label">Date de prise d'effet :</span><span class="value">${d.dateDebut}</span></div>
     <div class="row"><span class="label">Date d'échéance :</span><span class="value">${d.dateFin}</span></div>
-    ${d.salaireBrut ? `<div class="row"><span class="label">${isPrestataireType(d.typeContrat) ? 'Taux horaire (CAF)' : 'Rémunération brute'} :</span><span class="value">${Number(d.salaireBrut).toLocaleString('fr-FR')} FCFA${isPrestataireType(d.typeContrat) ? ' / heure' : ' / mois'}</span></div>` : ''}
+    ${d.salaireBrut ? `<div class="row"><span class="label">${isPrestataireType(d.typeContrat) ? 'Taux horaire (CAF)' : 'Rémunération brute'} :</span><span class="value">${Number(d.salaireBrut).toLocaleString('fr-FR')} XOF${isPrestataireType(d.typeContrat) ? ' / heure' : ' / mois'}</span></div>` : ''}
     ${isPrestataireType(d.typeContrat) && d.heuresMaxMois ? `<div class="row"><span class="label">Volume horaire maximum :</span><span class="value">${Number(d.heuresMaxMois).toLocaleString('fr-FR')} heures / mois</span></div>` : ''}
     ${d.observations ? `<div class="row"><span class="label">Observations :</span><span class="value">${d.observations}</span></div>` : ''}
   </div>

@@ -188,7 +188,7 @@ export default async function DonsPage() {
                           <tr key={d.id}>
                             <td>{new Date(d.created_at).toLocaleDateString('fr-FR')}</td>
                             <td>{TYPE_LABELS[d.type as DonMission['type']]}{ref ? ` — ${ref}` : ''}</td>
-                            <td style={{ fontWeight: 600 }}>{`${Number(d.montant).toLocaleString('fr-FR')} F CFA`}</td>
+                            <td style={{ fontWeight: 600 }}>{`${Number(d.montant).toLocaleString('fr-FR')} XOF`}</td>
                             <td><span style={{ fontSize: 11.5, fontWeight: 700, padding: '2px 9px', borderRadius: 20, background: s.bg, color: s.color }}>{s.label}</span></td>
                           </tr>
                         )

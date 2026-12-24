@@ -100,7 +100,7 @@ export default function AAFPayRollClient() {
                   <td style={{ fontSize: 12 }}>{SOURCE_LABELS[item.source_type] ?? item.source_type}</td>
                   <td style={{ fontWeight: 600 }}>{item.beneficiaire_nom}</td>
                   <td style={{ fontSize: 13, maxWidth: 260 }}>{item.objet}</td>
-                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(item.montant).toLocaleString('fr-FR')} FCFA</td>
+                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(item.montant).toLocaleString('fr-FR')} XOF</td>
                   <td style={{ fontSize: 13 }}>{item.compte_bancaire?.nom ?? '—'}</td>
                   <td style={{ fontSize: 12, color: 'var(--abed-muted)' }}>{item.appel_de_fonds?.numero ?? '—'}</td>
                   <td>

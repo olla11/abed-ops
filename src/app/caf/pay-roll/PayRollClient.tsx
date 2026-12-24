@@ -207,7 +207,7 @@ export default function PayRollClient() {
           background: '#f0fdf4', border: '1.5px solid var(--abed-green)', borderRadius: 10,
         }}>
           <span style={{ fontSize: 13, fontWeight: 700, color: '#166534' }}>
-            {selection.size} paiement{selection.size > 1 ? 's' : ''} sélectionné{selection.size > 1 ? 's' : ''} — {montantSelection.toLocaleString('fr-FR')} FCFA
+            {selection.size} paiement{selection.size > 1 ? 's' : ''} sélectionné{selection.size > 1 ? 's' : ''} — {montantSelection.toLocaleString('fr-FR')} XOF
           </span>
           <button className="btn" style={{ fontSize: 13, marginLeft: 'auto' }} onClick={() => setShowGenerer(true)}>
             Générer un appel de fonds
@@ -288,7 +288,7 @@ export default function PayRollClient() {
                         </select>
                       )}
                     </td>
-                    <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(item.montant).toLocaleString('fr-FR')} FCFA</td>
+                    <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(item.montant).toLocaleString('fr-FR')} XOF</td>
                     <td>
                       <select
                         style={{
@@ -345,7 +345,7 @@ export default function PayRollClient() {
             <div style={{ background: 'white', borderRadius: 14, width: '100%', maxWidth: 480, padding: '24px 28px', boxShadow: '0 24px 64px rgba(0,0,0,.35)' }}>
               <h3 style={{ margin: '0 0 6px', color: 'var(--abed-green)' }}>Générer l&apos;appel de fonds</h3>
               <p style={{ fontSize: 13, color: 'var(--abed-muted)', margin: '0 0 16px' }}>
-                {selection.size} paiement{selection.size > 1 ? 's' : ''} — {montantSelection.toLocaleString('fr-FR')} FCFA.
+                {selection.size} paiement{selection.size > 1 ? 's' : ''} — {montantSelection.toLocaleString('fr-FR')} XOF.
                 Le PDF sera généré pour vérification avant d&apos;être envoyé dans le circuit de signature (DE → TG CA → PCA).
               </p>
               <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Commentaire (optionnel)</label>

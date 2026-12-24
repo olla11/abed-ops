@@ -775,7 +775,7 @@ export default function ContratsClient({ contrats: initial, personnel }: { contr
         <div style={{ marginBottom: 12 }}>
           <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>Taux horaire (défini par la CAF)</label>
           <div style={{ ...inputStyle, background: '#f9fafb', color: '#374151', display: 'flex', alignItems: 'center' }}>
-            {form.salaire_brut ? `${Number(form.salaire_brut).toLocaleString('fr-FR')} FCFA / heure` : 'Chargement du taux en vigueur...'}
+            {form.salaire_brut ? `${Number(form.salaire_brut).toLocaleString('fr-FR')} XOF / heure` : 'Chargement du taux en vigueur...'}
           </div>
           <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>
             Ce prestataire est payé à l'heure sur la base des feuilles de temps soumises, au taux en vigueur (réglable dans RH → Configuration financière), et non sur un salaire fixe.
@@ -786,7 +786,7 @@ export default function ContratsClient({ contrats: initial, personnel }: { contr
             placeholder="Ex. 80" style={inputStyle} />
           <p style={{ fontSize: 11, color: '#9ca3af', marginTop: 4 }}>
             Plafond mensuel d&apos;heures prévu pour ce prestataire — sert uniquement à estimer un coût mensuel réaliste dans la masse salariale
-            {form.salaire_brut && form.heures_max_mois ? ` (≈ ${(Number(form.salaire_brut) * Number(form.heures_max_mois)).toLocaleString('fr-FR')} FCFA / mois au maximum)` : ''}.
+            {form.salaire_brut && form.heures_max_mois ? ` (≈ ${(Number(form.salaire_brut) * Number(form.heures_max_mois)).toLocaleString('fr-FR')} XOF / mois au maximum)` : ''}.
             Le paiement réel reste basé sur les heures effectivement validées.
           </p>
         </div>
@@ -814,13 +814,13 @@ export default function ContratsClient({ contrats: initial, personnel }: { contr
               </div>
               {gradeChoisi && echelonChoisi && (
                 <p style={{ fontSize: 11, color: 'var(--abed-muted)', gridColumn: '1 / -1', margin: 0 }}>
-                  Prime diverses associée à {gradeChoisi} {echelonChoisi} : {(grilles.find(g => g.grade === gradeChoisi && g.echelon === echelonChoisi)?.prime_diverses ?? 0).toLocaleString('fr-FR')} FCFA/mois (à ajouter manuellement si elle doit apparaître séparément).
+                  Prime diverses associée à {gradeChoisi} {echelonChoisi} : {(grilles.find(g => g.grade === gradeChoisi && g.echelon === echelonChoisi)?.prime_diverses ?? 0).toLocaleString('fr-FR')} XOF/mois (à ajouter manuellement si elle doit apparaître séparément).
                 </p>
               )}
             </div>
           )}
           <label style={{ fontSize: 12, fontWeight: 600, display: 'block', marginBottom: 4 }}>
-            {categorie === 'Offre' ? 'Allocation mensuelle (FCFA)' : 'Salaire brut (FCFA)'}
+            {categorie === 'Offre' ? 'Allocation mensuelle (XOF)' : 'Salaire brut (XOF)'}
           </label>
           <input type="number" value={form.salaire_brut ?? ''} onChange={e => setForm((f: any) => ({ ...f, salaire_brut: e.target.value }))} style={inputStyle} />
         </div>

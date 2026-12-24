@@ -282,7 +282,7 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                       <span style={{ fontSize: 12, color: 'var(--abed-muted)' }}>sur {heuresFr(s.heures_declarees)} h déclarées</span>
                     </div>}
                     <span style={{ fontSize: 13, color: 'var(--abed-muted)' }}>
-                      → <strong>{montantEstimé} FCFA</strong> (× {calc.taux.toLocaleString('fr-FR')} F/h{calc.prime > 0 ? ` + ${calc.prime.toLocaleString('fr-FR')} F prime` : ''})
+                      → <strong>{montantEstimé} XOF</strong> (× {calc.taux.toLocaleString('fr-FR')} XOF/h{calc.prime > 0 ? ` + ${calc.prime.toLocaleString('fr-FR')} XOF prime` : ''})
                     </span>
                     {calc.source === 'flat' && (
                       <span style={{ fontSize: 11, color: '#b45309' }}>
@@ -368,7 +368,7 @@ export default function ValidationManager({ uniquement }: { uniquement?: 'timesh
                       {s.prestataire?.prenoms} {s.prestataire?.nom} — {periodeCourte(s.periode_mois, s.periode_annee)}
                       {s.montant_caf != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
-                          {s.montant_caf.toLocaleString('fr-FR')} FCFA
+                          {s.montant_caf.toLocaleString('fr-FR')} XOF
                         </strong>
                       )}
                     </span>

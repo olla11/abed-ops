@@ -22,7 +22,7 @@ export default async function BonsDeCommandePage() {
       <h2 style={{ color: 'var(--abed-green)', margin: '0 0 6px' }}>Bon de commande</h2>
       <p style={{ fontSize: 13, color: 'var(--abed-muted)', margin: '0 0 20px' }}>
         Émettez un bon de commande — il part en signature {accordGenre(de?.civilite, 'au', 'à la')} {deTitre} si le montant est
-        inférieur à 3 000 000 FCFA, ou {accordGenre(pca?.civilite, 'au', 'à la')} {pcaTitre} au-delà.
+        inférieur à 3 000 000 XOF, ou {accordGenre(pca?.civilite, 'au', 'à la')} {pcaTitre} au-delà.
       </p>
       <BonsDeCommandeClient deTitre={deTitre} pcaTitre={pcaTitre} />
     </div>

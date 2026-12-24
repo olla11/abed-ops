@@ -316,7 +316,7 @@ export default function OverviewOperations({ role = '' }: { role?: string }) {
 
                     {/* Montant */}
                     <div className="ov-montant" style={{ fontSize: 12, fontWeight: 600, color: 'var(--abed-green)' }}>
-                      {it.montant != null ? `${Number(it.montant).toLocaleString('fr-FR')} F` : '—'}
+                      {it.montant != null ? `${Number(it.montant).toLocaleString('fr-FR')} XOF` : '—'}
                     </div>
 
                     {/* Date */}

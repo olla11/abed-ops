@@ -104,12 +104,12 @@ export function calculerHonoraire(opts: {
       source = 'bareme'
       if (row.prime_communication_type === 'fixe') {
         prime = Number(row.prime_communication_fixe ?? 0)
-        detailPrime = ` + prime communication ${prime.toLocaleString('fr-FR')} F`
+        detailPrime = ` + prime communication ${prime.toLocaleString('fr-FR')} XOF`
       } else if (row.prime_communication_type === 'paliers_heures') {
         prime = heures <= paliers.palier1_borne_max ? paliers.palier1_montant
           : heures <= paliers.palier2_borne_max ? paliers.palier2_montant
           : paliers.palier3_montant
-        detailPrime = ` + prime communication ${prime.toLocaleString('fr-FR')} F (${heures}h)`
+        detailPrime = ` + prime communication ${prime.toLocaleString('fr-FR')} XOF (${heures}h)`
       }
     }
   }
@@ -146,6 +146,6 @@ export function calculerHonoraireAnnuel(opts: Omit<Parameters<typeof calculerHon
     if (opts.avecPrime !== false) prime += c.prime
     mois++
   }
-  const detailPrime = prime > 0 ? ` + prime communication ${prime.toLocaleString('fr-FR')} F (${mois} mois)` : ''
+  const detailPrime = prime > 0 ? ` + prime communication ${prime.toLocaleString('fr-FR')} XOF (${mois} mois)` : ''
   return { taux, prime, montant: honoraires + Math.round(prime), detailPrime, source, moisTravailles: mois }
 }

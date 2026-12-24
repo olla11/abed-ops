@@ -132,7 +132,7 @@ export default function RHDashboardClient({ personnel, contrats, contratsExpiran
   })
   const bailleursSorted = Object.entries(parBailleur).sort((a, b) => b[1] - a[1])
 
-  const fmtFCFA = (n: number) => n.toLocaleString('fr-FR') + ' FCFA'
+  const fmtFCFA = (n: number) => n.toLocaleString('fr-FR') + ' XOF'
 
   const TYPE_LABELS: Record<string, string> = {
     benevole: 'Bénévole', stagiaire_n1: 'Stagiaire N1', stagiaire_n2: 'Stagiaire N2',

@@ -55,7 +55,7 @@ export async function GET(req: NextRequest) {
       .from('expressions_besoin').select('id, numero, projet_service, montant_total').eq('status', 'autorise').order('created_at', { ascending: false })
     if (error) return NextResponse.json({ error: error.message }, { status: 400 })
     return NextResponse.json({
-      data: (data ?? []).map(e => ({ id: e.id, label: `${e.numero ?? e.id.slice(0, 8)} — ${e.projet_service} (${Number(e.montant_total).toLocaleString('fr-FR')} FCFA)` })),
+      data: (data ?? []).map(e => ({ id: e.id, label: `${e.numero ?? e.id.slice(0, 8)} — ${e.projet_service} (${Number(e.montant_total).toLocaleString('fr-FR')} XOF)` })),
     })
   }
 

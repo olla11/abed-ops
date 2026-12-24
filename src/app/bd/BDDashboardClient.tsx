@@ -18,8 +18,8 @@ type Opportunite = {
 }
 
 function fmtFcfa(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M FCFA`
-  return `${n.toLocaleString('fr-FR')} FCFA`
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M XOF`
+  return `${n.toLocaleString('fr-FR')} XOF`
 }
 
 function KpiCard({ icon: Icon, label, value, color, sub }: { icon: any; label: string; value: number | string; color: string; sub?: string }) {

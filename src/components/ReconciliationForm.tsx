@@ -226,7 +226,7 @@ export default function ReconciliationForm({
                       onChange={e => updateLigne(i, { quantite: +e.target.value })} /></td>
                     <td><input className="input" type="number" value={l.pu} style={{ width: 110 }}
                       onChange={e => updateLigne(i, { pu: +e.target.value })} /></td>
-                    <td style={{ whiteSpace: 'nowrap' }}>{l.montant.toLocaleString('fr-FR')} F</td>
+                    <td style={{ whiteSpace: 'nowrap' }}>{l.montant.toLocaleString('fr-FR')} XOF</td>
                   </tr>
                 ))}
               </tbody>
@@ -241,10 +241,10 @@ export default function ReconciliationForm({
               <div className="field" style={{ marginTop: 20, maxWidth: 300 }}>
                 <label className="label">
                   {aChargePartenaire
-                    ? 'Montant total reçu du partenaire (F CFA) *'
+                    ? 'Montant total reçu du partenaire (XOF) *'
                     : modeFinancement === 'avance'
-                      ? 'Montant de l\'avance reçue de ABED (F CFA) *'
-                      : 'Montant total reçu de ABED avant départ (F CFA) *'}
+                      ? 'Montant de l\'avance reçue de ABED (XOF) *'
+                      : 'Montant total reçu de ABED avant départ (XOF) *'}
                 </label>
                 <input className="input" type="number" value={montantRecu}
                   onChange={e => setMontantRecu(+e.target.value)} />
@@ -334,8 +334,8 @@ export default function ReconciliationForm({
                 <label className="label" style={{ margin: 0 }}>Pourcentage</label>
                 <input className="input" type="number" min={1} max={100} value={donPourcentage}
                   onChange={e => setDonPourcentage(+e.target.value)} style={{ width: 90 }} />
-                <span style={{ fontSize: 13 }}>{`% de ${baseDon.toLocaleString('fr-FR')} F CFA =`}</span>
-                <strong style={{ fontSize: 15, color: '#065f46' }}>{`${montantDuDon.toLocaleString('fr-FR')} F CFA`}</strong>
+                <span style={{ fontSize: 13 }}>{`% de ${baseDon.toLocaleString('fr-FR')} XOF =`}</span>
+                <strong style={{ fontSize: 15, color: '#065f46' }}>{`${montantDuDon.toLocaleString('fr-FR')} XOF`}</strong>
               </div>
               {aChargePartenaire ? (
                 <>
@@ -405,7 +405,7 @@ function Row({ label, value, bold, accent }: { label: string; value: number; bol
       display: 'flex', justifyContent: 'space-between', padding: '4px 0',
       fontWeight: bold ? 700 : 400, color: accent ? 'var(--abed-amber)' : 'inherit',
     }}>
-      <span>{label}</span><span>{value.toLocaleString('fr-FR')} F CFA</span>
+      <span>{label}</span><span>{value.toLocaleString('fr-FR')} XOF</span>
     </div>
   )
 }

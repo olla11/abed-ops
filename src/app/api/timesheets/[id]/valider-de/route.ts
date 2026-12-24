@@ -71,7 +71,7 @@ export async function POST(
       supabase.from('notifications').insert({
         user_id: c.id,
         titre: 'Timesheet autorisé — paiement possible',
-        message: `${soum.titre} — ${(soum.montant_caf ?? 0).toLocaleString('fr-FR')} FCFA.`,
+        message: `${soum.titre} — ${(soum.montant_caf ?? 0).toLocaleString('fr-FR')} XOF.`,
         lien: '/timesheets',
       })
     ))

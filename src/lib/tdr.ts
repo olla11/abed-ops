@@ -25,9 +25,9 @@ export const CHAPITRES_DEFAUT: Chapitre[] = [
   { cle: 'communication', titre: 'Stratégie de communication', type: 'tableau', texte: '',
     tableau: { colonnes: ['Rubrique', 'Détails'], lignes: [] } },
   { cle: 'budget_interne', titre: 'Budget prévisionnel interne', type: 'tableau', texte: '',
-    tableau: { colonnes: ['Désignation', 'Unité', 'Qté', 'Coût unitaire (FCFA)', 'Coût total (FCFA)'], lignes: [] } },
+    tableau: { colonnes: ['Désignation', 'Unité', 'Qté', 'Coût unitaire (XOF)', 'Coût total (XOF)'], lignes: [] } },
   { cle: 'budget', titre: 'Budget prévisionnel détaillé', type: 'tableau', texte: '',
-    tableau: { colonnes: ['Désignation', 'Unité', 'Qté', 'Coût unitaire (FCFA)', 'Coût total (FCFA)'], lignes: [] } },
+    tableau: { colonnes: ['Désignation', 'Unité', 'Qté', 'Coût unitaire (XOF)', 'Coût total (XOF)'], lignes: [] } },
   { cle: 'financement_budget', titre: 'Financement du Budget', type: 'tableau', texte: '',
     tableau: { colonnes: ['Source de financement: Budget', 'Pourcentage (Montant)', 'Titulaire du Budget'], lignes: [] } },
 ]

@@ -57,11 +57,11 @@ export default function SoldeCredit() {
       {/* Cartes résumé */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(180px, 1fr))', gap: 14 }}>
         <StatCard label="Heures validées" value={`${data.totalHeures} h`} color="#1e40af" bg="#dbeafe" />
-        <StatCard label="Montant dû (CAF)" value={`${data.totalMontant.toLocaleString('fr-FR')} F`} color="#6d28d9" bg="#ede9fe" />
-        <StatCard label="Total versé" value={`${data.totalPaye.toLocaleString('fr-FR')} F`} color="#166534" bg="#dcfce7" />
+        <StatCard label="Montant dû (CAF)" value={`${data.totalMontant.toLocaleString('fr-FR')} XOF`} color="#6d28d9" bg="#ede9fe" />
+        <StatCard label="Total versé" value={`${data.totalPaye.toLocaleString('fr-FR')} XOF`} color="#166534" bg="#dcfce7" />
         <StatCard
           label="Reste à percevoir"
-          value={`${data.resteADevoir.toLocaleString('fr-FR')} F`}
+          value={`${data.resteADevoir.toLocaleString('fr-FR')} XOF`}
           color={data.resteADevoir > 0 ? '#b45309' : '#166534'}
           bg={data.resteADevoir > 0 ? '#fef3c7' : '#dcfce7'}
         />
@@ -82,7 +82,7 @@ export default function SoldeCredit() {
             }} />
           </div>
           <p style={{ fontSize: 12, color: '#9ca3af', margin: '8px 0 0' }}>
-            {data.totalPaye.toLocaleString('fr-FR')} F versés sur {data.totalMontant.toLocaleString('fr-FR')} F validés
+            {data.totalPaye.toLocaleString('fr-FR')} XOF versés sur {data.totalMontant.toLocaleString('fr-FR')} XOF validés
           </p>
         </div>
       )}
@@ -127,7 +127,7 @@ export default function SoldeCredit() {
                     <td style={{ padding: '10px 16px', fontSize: 13, color: '#111827' }}>{e.titre}</td>
                     <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 600, color: '#1e40af' }}>{e.heures} h</td>
                     <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#166534' }}>
-                      {e.montant.toLocaleString('fr-FR')} F
+                      {e.montant.toLocaleString('fr-FR')} XOF
                     </td>
                   </tr>
                 ))}
@@ -160,7 +160,7 @@ export default function SoldeCredit() {
                       {fmtDate(p.created_at)}
                     </td>
                     <td style={{ padding: '10px 16px', fontSize: 13, fontWeight: 700, color: '#166534' }}>
-                      {Number(p.montant).toLocaleString('fr-FR')} F
+                      {Number(p.montant).toLocaleString('fr-FR')} XOF
                     </td>
                     <td style={{ padding: '10px 16px', fontSize: 13, color: '#374151' }}>
                       {p.heures_payees ? `${p.heures_payees} h` : '—'}

@@ -114,7 +114,7 @@ function TauxSection() {
 
   return (
     <div style={{ marginBottom: 28 }}>
-      <h4 style={{ marginBottom: 8, color: 'var(--abed-green)' }}>Taux horaires (FCFA/heure)</h4>
+      <h4 style={{ marginBottom: 8, color: 'var(--abed-green)' }}>Taux horaires (XOF/heure)</h4>
       <div style={{ display: 'flex', gap: 12, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div className="field" style={{ marginBottom: 0 }}>
           <label className="label">Prestataire direct</label>

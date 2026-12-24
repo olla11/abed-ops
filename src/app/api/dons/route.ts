@@ -21,7 +21,7 @@ export async function POST(req: NextRequest) {
   const file = form.get('capture') as File | null
 
   if (!Number.isFinite(montant) || montant < 100) {
-    return NextResponse.json({ error: 'Montant invalide (100 F CFA minimum).' }, { status: 400 })
+    return NextResponse.json({ error: 'Montant invalide (100 XOF minimum).' }, { status: 400 })
   }
   if (!file) return NextResponse.json({ error: 'Joignez la capture du paiement MoMo.' }, { status: 400 })
   const ext = file.name.split('.').pop()?.toLowerCase() ?? ''
@@ -47,7 +47,7 @@ export async function POST(req: NextRequest) {
     await admin.from('notifications').insert(valideurs.map(v => ({
       user_id: v.id,
       titre: `Don ${NOM_CLUB} à confirmer`,
-      message: `${moi?.prenoms ?? ''} ${moi?.nom ?? ''} a déclaré un don de ${montant.toLocaleString('fr-FR')} F CFA. Vérifiez la capture et confirmez.`,
+      message: `${moi?.prenoms ?? ''} ${moi?.nom ?? ''} a déclaré un don de ${montant.toLocaleString('fr-FR')} XOF. Vérifiez la capture et confirmez.`,
       lien: '/dons',
     })))
   }

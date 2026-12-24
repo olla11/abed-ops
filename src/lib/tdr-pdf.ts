@@ -46,7 +46,7 @@ function renderTableauInner(tableau: NonNullable<Chapitre['tableau']>, totalGene
         ${totalGeneral != null ? `
         <tr class="chapitre-table-total">
           <td colspan="${Math.max(1, tableau.colonnes.length - 1)}">TOTAL GÉNÉRAL DU BUDGET</td>
-          <td>${totalGeneral.toLocaleString('fr-FR')} FCFA</td>
+          <td>${totalGeneral.toLocaleString('fr-FR')} XOF</td>
         </tr>` : ''}
       </tbody>
     </table>

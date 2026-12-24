@@ -190,15 +190,15 @@ export default function ExecutionFinanciereClient() {
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit, minmax(200px, 1fr))', gap: 12, marginBottom: 20 }}>
         <div className="card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: 11, color: 'var(--abed-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Budget adopté</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#111827' }}>{fmt(totaux.budgetAnnuel)} FCFA</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: '#111827' }}>{fmt(totaux.budgetAnnuel)} XOF</div>
         </div>
         <div className="card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: 11, color: 'var(--abed-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Dépensé (payé)</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: barColor(pctGlobal) }}>{fmt(totaux.totalDepense)} FCFA</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: barColor(pctGlobal) }}>{fmt(totaux.totalDepense)} XOF</div>
         </div>
         <div className="card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: 11, color: 'var(--abed-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Disponible</div>
-          <div style={{ fontSize: 20, fontWeight: 800, color: '#111827' }}>{fmt(totaux.disponible)} FCFA</div>
+          <div style={{ fontSize: 20, fontWeight: 800, color: '#111827' }}>{fmt(totaux.disponible)} XOF</div>
         </div>
         <div className="card" style={{ padding: '16px 20px' }}>
           <div style={{ fontSize: 11, color: 'var(--abed-muted)', fontWeight: 700, textTransform: 'uppercase', marginBottom: 6 }}>Exécution globale</div>

@@ -66,7 +66,7 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   if (tdrPdf) zip.file(nomFichierTdrPdf(tdr as any), tdrPdf)
   if (reconciliationPdf) zip.file(nomFichierReconciliationPdf(tdr as any), reconciliationPdf)
 
-  const lignesCsv = ['Description,Date,Enregistrée par,Montant (FCFA),Justificatif']
+  const lignesCsv = ['Description,Date,Enregistrée par,Montant (XOF),Justificatif']
   let i = 0
   for (const f of factures ?? []) {
     i++

@@ -164,7 +164,7 @@ export function factureCreditHtml(f: FactureCredit, opts: {
   const ecartMontant = opts.montantValide != null && Math.round(opts.montantValide) !== Math.round(f.total)
   const reserve = [
     ecartHeures ? `${h(opts.heuresRetenues!)} h retenues par ${parSup} sur ${h(f.totalHeures)} h déclarées` : '',
-    ecartMontant ? `montant validé par ${parCaf} : ${fcfa(opts.montantValide!)} F CFA (${nombreEnLettresFr(Math.round(opts.montantValide!))} francs CFA)` : '',
+    ecartMontant ? `montant validé par ${parCaf} : ${fcfa(opts.montantValide!)} XOF (${nombreEnLettresFr(Math.round(opts.montantValide!))} francs CFA)` : '',
   ].filter(Boolean).join(' ; ')
   const p = f.prestataire
   const lignes = f.lignes.map(l => `
@@ -238,12 +238,12 @@ export function factureCreditHtml(f: FactureCredit, opts: {
   </div>
 
   <table class="l">
-    <thead><tr><th>Référence (domaine d’activité)</th><th class="n">Heures</th><th class="n">Taux horaire (F CFA)</th><th class="n">Montant (F CFA)</th></tr></thead>
+    <thead><tr><th>Référence (domaine d’activité)</th><th class="n">Heures</th><th class="n">Taux horaire (XOF)</th><th class="n">Montant (XOF)</th></tr></thead>
     <tbody>${lignes}
       ${ecart ? `<tr><td colspan="3">Arrondis</td><td class="n">${fcfa(ecart)}</td></tr>` : ''}
       <tr class="st"><td>Sous-total honoraires</td><td class="n">${h(f.totalHeures)}</td><td></td><td class="n">${fcfa(f.honoraires)}</td></tr>
       ${f.avecPrime !== false ? `<tr><td colspan="3">Frais de communication (barème, ${f.moisTravailles} mois travaillé${f.moisTravailles > 1 ? 's' : ''})</td><td class="n">${fcfa(f.prime)}</td></tr>` : ''}
-      <tr class="tot"><td colspan="3" class="n">TOTAL À PAYER</td><td class="n">${fcfa(f.total)} F CFA</td></tr>
+      <tr class="tot"><td colspan="3" class="n">TOTAL À PAYER</td><td class="n">${fcfa(f.total)} XOF</td></tr>
     </tbody>
   </table>
 

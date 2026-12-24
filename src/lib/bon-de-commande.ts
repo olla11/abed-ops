@@ -233,7 +233,7 @@ export async function envoyerBonDeCommandeCircuit(admin: AdminClient, opts: {
   await admin.from('notifications').insert({
     user_id: signataire.id,
     titre: 'Bon de commande à signer',
-    message: `Bon de commande N° ${bc.numero} — ${Number(bc.montant_total).toLocaleString('fr-FR')} FCFA.`,
+    message: `Bon de commande N° ${bc.numero} — ${Number(bc.montant_total).toLocaleString('fr-FR')} XOF.`,
     lien: `/signatures/${demande.id}/signer`,
   })
   if (signataire.email) {
@@ -248,7 +248,7 @@ export async function envoyerBonDeCommandeCircuit(admin: AdminClient, opts: {
           <p>Un bon de commande attend votre signature :</p>
           <div style="background:#f9fafb;border:1px solid #e5e7eb;border-radius:8px;padding:16px;margin:16px 0;">
             <p style="margin:0;font-size:16px;font-weight:700;">Bon de commande N° ${bc.numero}</p>
-            <p style="margin:8px 0 0;color:#6b7280;">${bc.objet} — ${Number(bc.montant_total).toLocaleString('fr-FR')} FCFA</p>
+            <p style="margin:8px 0 0;color:#6b7280;">${bc.objet} — ${Number(bc.montant_total).toLocaleString('fr-FR')} XOF</p>
           </div>
           <a href="${APP_URL}/signatures" style="display:inline-block;padding:10px 22px;background:#16a34a;color:white;border-radius:8px;text-decoration:none;font-weight:700;">
             Voir le document

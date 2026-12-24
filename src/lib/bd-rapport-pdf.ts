@@ -34,7 +34,7 @@ function fmtDate(d: string | null): string {
 }
 
 function fmtMontant(n: number | null | undefined): string {
-  return n ? Number(n).toLocaleString('fr-FR') + ' FCFA' : '—'
+  return n ? Number(n).toLocaleString('fr-FR') + ' XOF' : '—'
 }
 
 function nomComplet(p: ProfileNom): string {

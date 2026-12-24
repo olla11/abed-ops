@@ -106,7 +106,7 @@ export async function POST(req: NextRequest) {
     await admin.from('notifications').insert({
       user_id: aaf.id,
       titre: 'Nouvelle expression de besoin',
-      message: `${nomDemandeur} — ${v.data.projet_service} — ${montant_total.toLocaleString('fr-FR')} FCFA`,
+      message: `${nomDemandeur} — ${v.data.projet_service} — ${montant_total.toLocaleString('fr-FR')} XOF`,
       lien: '/aaf/besoins',
     })
     if (aaf.email) {
@@ -136,7 +136,7 @@ function buildEmailAAF({ nomDemandeur, projetService, montant, aafNom }: { nomDe
       <table style="width:100%;border-collapse:collapse;margin:12px 0;">
         <tr><td style="font-weight:600;padding:5px 0;width:160px;">Demandeur</td><td>${nomDemandeur}</td></tr>
         <tr><td style="font-weight:600;padding:5px 0;">Projet / Service</td><td>${projetService}</td></tr>
-        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td><strong>${montant.toLocaleString('fr-FR')} FCFA</strong></td></tr>
+        <tr><td style="font-weight:600;padding:5px 0;">Montant estimé</td><td><strong>${montant.toLocaleString('fr-FR')} XOF</strong></td></tr>
       </table>
       <a href="${appUrl}/aaf/besoins" style="display:inline-block;background:#166534;color:white;padding:12px 24px;border-radius:6px;text-decoration:none;font-weight:600;margin-top:8px;">
         Traiter la demande →

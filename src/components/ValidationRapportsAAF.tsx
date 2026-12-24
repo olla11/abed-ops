@@ -191,7 +191,7 @@ export default function ValidationRapportsAAF({ role, userId, stage }: { role: s
                   {mois} — {r.prestataire?.type_emploi}
                   {r.montant_allocation != null && (
                     <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
-                      {r.montant_allocation.toLocaleString('fr-FR')} FCFA
+                      {r.montant_allocation.toLocaleString('fr-FR')} XOF
                     </strong>
                   )}
                 </span>
@@ -214,7 +214,7 @@ export default function ValidationRapportsAAF({ role, userId, stage }: { role: s
                 {STATUS_FOR_AAF.includes(r.status) && (
                   <div className="field" style={{ marginBottom: 0 }}>
                     <label className="label">
-                      {['cdd','cdi'].includes(r.prestataire?.type_emploi ?? '') ? 'Salaire net (FCFA) *' : 'Montant allocation (FCFA) *'}
+                      {['cdd','cdi'].includes(r.prestataire?.type_emploi ?? '') ? 'Salaire net (XOF) *' : 'Montant allocation (XOF) *'}
                     </label>
                     <input className="input" type="number" min={0} style={{ maxWidth: 200 }}
                       value={montantMap[r.id] ?? ''}
@@ -271,7 +271,7 @@ export default function ValidationRapportsAAF({ role, userId, stage }: { role: s
                       {mois}
                       {r.montant_allocation != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
-                          {r.montant_allocation.toLocaleString('fr-FR')} FCFA
+                          {r.montant_allocation.toLocaleString('fr-FR')} XOF
                         </strong>
                       )}
                     </span>

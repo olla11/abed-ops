@@ -70,13 +70,13 @@ export function HonorairesSection() {
         <Coins size={16} color="var(--abed-green)" /> Taux honoraires des prestataires
       </h3>
       <p style={{ fontSize: 12, color: 'var(--abed-muted)', margin: '0 0 14px' }}>
-        F CFA / heure, utilisé au calcul du montant à la validation CAF d'un timesheet.
+        XOF / heure, utilisé au calcul du montant à la validation CAF d'un timesheet.
       </p>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 720 }}>
           <thead><tr>
             <th style={th}>Niveau de fonction</th><th style={th}>Ancienneté</th><th style={th}>Type</th>
-            <th style={th}>F CFA / heure</th><th style={th}>Prime communication</th><th style={th}>Montant fixe (si applicable)</th>
+            <th style={th}>XOF / heure</th><th style={th}>Prime communication</th><th style={th}>Montant fixe (si applicable)</th>
           </tr></thead>
           <tbody>
             {rows.map(r => (
@@ -142,13 +142,13 @@ export function PaliersSection() {
       <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap', alignItems: 'flex-end' }}>
         <div className="field"><label className="label">0 à</label>
           <input type="number" style={inputStyle} value={p.palier1_borne_max} onChange={e => setP({ ...p, palier1_borne_max: Number(e.target.value) })} /></div>
-        <div className="field"><label className="label">Prime (F CFA)</label>
+        <div className="field"><label className="label">Prime (XOF)</label>
           <input type="number" style={inputStyle} value={p.palier1_montant} onChange={e => setP({ ...p, palier1_montant: Number(e.target.value) })} /></div>
         <div className="field"><label className="label">jusqu'à</label>
           <input type="number" style={inputStyle} value={p.palier2_borne_max} onChange={e => setP({ ...p, palier2_borne_max: Number(e.target.value) })} /></div>
-        <div className="field"><label className="label">Prime (F CFA)</label>
+        <div className="field"><label className="label">Prime (XOF)</label>
           <input type="number" style={inputStyle} value={p.palier2_montant} onChange={e => setP({ ...p, palier2_montant: Number(e.target.value) })} /></div>
-        <div className="field"><label className="label">Au-delà — Prime (F CFA)</label>
+        <div className="field"><label className="label">Au-delà — Prime (XOF)</label>
           <input type="number" style={inputStyle} value={p.palier3_montant} onChange={e => setP({ ...p, palier3_montant: Number(e.target.value) })} /></div>
       </div>
       <Msg msg={msg} />
@@ -199,7 +199,7 @@ export function SalairesSection() {
       </p>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 600 }}>
-          <thead><tr><th style={th}>Grade</th><th style={th}>Échelon</th><th style={th}>Salaire brut (F CFA)</th><th style={th}>Primes diverses (F CFA)</th></tr></thead>
+          <thead><tr><th style={th}>Grade</th><th style={th}>Échelon</th><th style={th}>Salaire brut (XOF)</th><th style={th}>Primes diverses (XOF)</th></tr></thead>
           <tbody>
             {grades.map(g => rows.filter(r => r.grade === g).map((r, i) => (
               <tr key={r.id}>
@@ -258,7 +258,7 @@ export function AllocationsSection() {
       </p>
       <div style={{ overflowX: 'auto' }}>
         <table style={{ width: '100%', borderCollapse: 'collapse', minWidth: 500 }}>
-          <thead><tr><th style={th}>Type d'emploi</th><th style={th}>Niveau</th><th style={th}>Allocation mensuelle (F CFA)</th></tr></thead>
+          <thead><tr><th style={th}>Type d'emploi</th><th style={th}>Niveau</th><th style={th}>Allocation mensuelle (XOF)</th></tr></thead>
           <tbody>
             {rows.map(r => (
               <tr key={r.id}>

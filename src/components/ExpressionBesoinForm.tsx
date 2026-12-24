@@ -133,7 +133,7 @@ export default function ExpressionBesoinForm({ onClose }: { onClose: () => void 
       </button>
 
       <div style={{ textAlign: 'right', fontSize: 15, fontWeight: 800, color: 'var(--abed-green)', marginBottom: 16 }}>
-        TOTAL : {total.toLocaleString('fr-FR')} FCFA
+        TOTAL : {total.toLocaleString('fr-FR')} XOF
       </div>
 
       {msg && (

@@ -77,7 +77,7 @@ export interface FichePersonnelData {
 }
 
 function fmtFCFA(n: number): string {
-  return Math.round(n).toLocaleString('fr-FR') + ' FCFA'
+  return Math.round(n).toLocaleString('fr-FR') + ' XOF'
 }
 
 function fmtDate(iso: string | null): string {

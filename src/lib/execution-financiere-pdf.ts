@@ -119,9 +119,9 @@ export function construireExecutionFinanciereHtml(d: ExecutionFinancierePdfData)
     </div>
 
     <div class="ef-kpis">
-      <div class="ef-kpi"><div class="ef-kpi-label">Budget adopté</div><div class="ef-kpi-value">${fmt(d.totaux.budgetAnnuel)} FCFA</div></div>
-      <div class="ef-kpi"><div class="ef-kpi-label">Dépensé (payé)</div><div class="ef-kpi-value">${fmt(d.totaux.totalDepense)} FCFA</div></div>
-      <div class="ef-kpi"><div class="ef-kpi-label">Disponible</div><div class="ef-kpi-value">${fmt(d.totaux.disponible)} FCFA</div></div>
+      <div class="ef-kpi"><div class="ef-kpi-label">Budget adopté</div><div class="ef-kpi-value">${fmt(d.totaux.budgetAnnuel)} XOF</div></div>
+      <div class="ef-kpi"><div class="ef-kpi-label">Dépensé (payé)</div><div class="ef-kpi-value">${fmt(d.totaux.totalDepense)} XOF</div></div>
+      <div class="ef-kpi"><div class="ef-kpi-label">Disponible</div><div class="ef-kpi-value">${fmt(d.totaux.disponible)} XOF</div></div>
       <div class="ef-kpi"><div class="ef-kpi-label">Exécution globale</div><div class="ef-kpi-value">${pctGlobal.toFixed(1)}%</div></div>
     </div>
 

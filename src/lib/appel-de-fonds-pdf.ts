@@ -82,10 +82,10 @@ export function construireAppelDeFondsHtml(d: AppelDeFondsPdfData): string {
         <tr>
           <th>N°</th>
           <th>Ligne Budgétaire</th>
-          <th>Montant Prévu<br/>(FCFA)</th>
-          <th>Réalisation Cumulée<br/>(FCFA)</th>
-          <th>Disponibilité Actuelle<br/>(FCFA)</th>
-          <th>Montant Demandé<br/>(FCFA)</th>
+          <th>Montant Prévu<br/>(XOF)</th>
+          <th>Réalisation Cumulée<br/>(XOF)</th>
+          <th>Disponibilité Actuelle<br/>(XOF)</th>
+          <th>Montant Demandé<br/>(XOF)</th>
           <th>Commentaires</th>
         </tr>
       </thead>

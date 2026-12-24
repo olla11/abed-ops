@@ -253,7 +253,7 @@ function BudgetAdopteSection() {
                   onBlur={e => save(l.code, Number(e.target.value) || 0)}
                   disabled={savingCode === l.code}
                 />
-                <span style={{ fontSize: 11, color: 'var(--abed-muted)' }}>FCFA</span>
+                <span style={{ fontSize: 11, color: 'var(--abed-muted)' }}>XOF</span>
               </div>
             )
           })}

@@ -19,7 +19,7 @@ const inputStyle: React.CSSProperties = {
 const labelStyle: React.CSSProperties = { fontSize: 11.5, fontWeight: 600, display: 'block', marginBottom: 4, color: 'var(--abed-muted)' }
 
 function fmtMontant(n: number | null | undefined) {
-  return (n ?? 0).toLocaleString('fr-FR') + ' FCFA'
+  return (n ?? 0).toLocaleString('fr-FR') + ' XOF'
 }
 
 export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onChange }: { tdr: Tdr; myId: string; myRole: string; myTitre: string | null; onChange: () => void | Promise<void> }) {
@@ -179,7 +179,7 @@ export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onC
             <input style={inputStyle} value={description} onChange={e => setDescription(e.target.value)} />
           </div>
           <div>
-            <label style={labelStyle}>Montant (FCFA) *</label>
+            <label style={labelStyle}>Montant (XOF) *</label>
             <input type="number" style={inputStyle} value={montant} onChange={e => setMontant(e.target.value)} />
           </div>
           <div>
@@ -344,7 +344,7 @@ export default function TdrExecutionFinanciere({ tdr, myId, myRole, myTitre, onC
       {/* Paramètres */}
       <div style={{ display: 'grid', gridTemplateColumns: 'repeat(4, 1fr)', gap: 14, marginBottom: 14 }}>
         <div>
-          <label style={labelStyle}>Budget approuvé (FCFA)</label>
+          <label style={labelStyle}>Budget approuvé (XOF)</label>
           {isAAF && tdr.statut === 'actif' ? (
             <input type="number" min={0} style={inputStyle} value={budgetApprouve} onChange={e => setBudgetApprouve(e.target.value)} placeholder="Ex : 416000" />
           ) : (

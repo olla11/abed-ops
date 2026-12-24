@@ -99,7 +99,7 @@ export async function POST(
       await supabase.from('notifications').insert({
         user_id: soum.prestataire_id,
         titre: 'Timesheet validé par la CAF ✓',
-        message: `${soum.titre} : ${heures} h × ${tauxFinal.toLocaleString('fr-FR')} F${detailPrime} = ${montant_caf.toLocaleString('fr-FR')} FCFA. Le paiement va être traité par la CAF.`,
+        message: `${soum.titre} : ${heures} h × ${tauxFinal.toLocaleString('fr-FR')} XOF${detailPrime} = ${montant_caf.toLocaleString('fr-FR')} XOF. Le paiement va être traité par la CAF.`,
         lien: '/timesheets',
       })
       return NextResponse.json({ ok: true })
@@ -108,7 +108,7 @@ export async function POST(
     await supabase.from('notifications').insert({
       user_id: soum.prestataire_id,
       titre: 'Timesheet validé par la CAF — en attente du DE',
-      message: `${soum.titre} : ${heures} h × ${tauxFinal.toLocaleString('fr-FR')} F${detailPrime} = ${montant_caf.toLocaleString('fr-FR')} FCFA. En attente d'autorisation finale avant paiement.`,
+      message: `${soum.titre} : ${heures} h × ${tauxFinal.toLocaleString('fr-FR')} XOF${detailPrime} = ${montant_caf.toLocaleString('fr-FR')} XOF. En attente d'autorisation finale avant paiement.`,
       lien: '/timesheets',
     })
 
@@ -119,7 +119,7 @@ export async function POST(
       supabase.from('notifications').insert({
         user_id: d.id,
         titre: 'Timesheet à autoriser',
-        message: `${soum.titre} — ${montant_caf.toLocaleString('fr-FR')} FCFA (validé CAF).`,
+        message: `${soum.titre} — ${montant_caf.toLocaleString('fr-FR')} XOF (validé CAF).`,
         lien: '/timesheets',
       })
     ))

@@ -194,8 +194,8 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
 
           <FormSection icon={Wallet} color="#0f766e" title="Finances">
             <FieldGrid columns={2}>
-              <Row label="Montant demandé" value={opportunite.montant_demande ? `${opportunite.montant_demande.toLocaleString('fr-FR')} FCFA` : '—'} />
-              <Row label="Montant obtenu" value={opportunite.montant_obtenu ? `${opportunite.montant_obtenu.toLocaleString('fr-FR')} FCFA` : '—'} />
+              <Row label="Montant demandé" value={opportunite.montant_demande ? `${opportunite.montant_demande.toLocaleString('fr-FR')} XOF` : '—'} />
+              <Row label="Montant obtenu" value={opportunite.montant_obtenu ? `${opportunite.montant_obtenu.toLocaleString('fr-FR')} XOF` : '—'} />
             </FieldGrid>
           </FormSection>
 
@@ -283,10 +283,10 @@ export default function OpportuniteDetailClient({ opportunite, peutGerer, person
 
         <FormSection icon={Wallet} color="#0f766e" title="Finances">
           <FieldGrid columns={2}>
-            <Field label="Montant demandé (FCFA)">
+            <Field label="Montant demandé (XOF)">
               <input type="number" value={form.montant_demande} onChange={e => set('montant_demande', e.target.value)} style={inputStyle} />
             </Field>
-            <Field label="Montant obtenu (FCFA)">
+            <Field label="Montant obtenu (XOF)">
               <input type="number" value={form.montant_obtenu} onChange={e => set('montant_obtenu', e.target.value)} style={inputStyle} />
             </Field>
           </FieldGrid>

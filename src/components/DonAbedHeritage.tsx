@@ -56,11 +56,11 @@ export function DonReconciliationBlock({ don, peutTraiter, entete }: { don: DonM
       </div>
       <div style={{ fontSize: 13, color: '#374151' }}>
         {don.type === 'libre'
-          ? `Don spontané par MoMo de ${Number(don.montant).toLocaleString('fr-FR')} F CFA.`
+          ? `Don spontané par MoMo de ${Number(don.montant).toLocaleString('fr-FR')} XOF.`
           : don.type === 'partenaire'
-          ? `Versement MoMo de ${Number(don.montant).toLocaleString('fr-FR')} F CFA (${don.pourcentage} % du montant reçu du partenaire).`
+          ? `Versement MoMo de ${Number(don.montant).toLocaleString('fr-FR')} XOF (${don.pourcentage} % du montant reçu du partenaire).`
           : don.statut === 'confirme'
-          ? `Renonciation à ${don.pourcentage} % du montant dû par ABED, soit ${Number(don.montant).toLocaleString('fr-FR')} F CFA.`
+          ? `Renonciation à ${don.pourcentage} % du montant dû par ABED, soit ${Number(don.montant).toLocaleString('fr-FR')} XOF.`
           : `Renonciation à ${don.pourcentage} % du montant dû par ABED (déduit du remboursement à la clôture).`}
       </div>
       {(don.capture_path || traitable || err) && (
@@ -130,7 +130,7 @@ export function DonLibreForm() {
   const [msg, setMsg] = useState<{ type: 'ok' | 'err'; text: string } | null>(null)
 
   async function envoyer() {
-    if (!(montant >= 100)) { setMsg({ type: 'err', text: 'Montant minimum : 100 F CFA.' }); return }
+    if (!(montant >= 100)) { setMsg({ type: 'err', text: 'Montant minimum : 100 XOF.' }); return }
     if (!capture) { setMsg({ type: 'err', text: 'Joignez la capture du paiement MoMo.' }); return }
     setEnvoi(true); setMsg(null)
     const fd = new FormData()
@@ -171,7 +171,7 @@ export function DonLibreForm() {
             <div style={{ display: 'flex', alignItems: 'center', gap: 6 }}>
               <input className="input" type="number" min={100} step={100} value={montant} aria-label="Autre montant"
                 onChange={e => setMontant(+e.target.value)} style={{ width: 120 }} />
-              <span style={{ fontSize: 12.5, color: 'var(--abed-muted)' }}>F CFA</span>
+              <span style={{ fontSize: 12.5, color: 'var(--abed-muted)' }}>XOF</span>
             </div>
           </div>
         </Etape>
@@ -203,7 +203,7 @@ export function DonLibreForm() {
 
         <button className="btn" onClick={envoyer} disabled={envoi}
           style={{ width: '100%', justifyContent: 'center', padding: '13px 0', fontSize: 14.5 }}>
-          {envoi ? 'Envoi…' : `Soumettre mon don de ${Math.max(0, montant || 0).toLocaleString('fr-FR')} F CFA`}
+          {envoi ? 'Envoi…' : `Soumettre mon don de ${Math.max(0, montant || 0).toLocaleString('fr-FR')} XOF`}
         </button>
       </div>
     </div>

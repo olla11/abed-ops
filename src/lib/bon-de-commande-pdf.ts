@@ -97,14 +97,14 @@ export function construireBonDeCommandeHtml(d: BonDeCommandePdfData): string {
           <th style="width:60px;">N°</th>
           <th>Désignation</th>
           <th style="width:80px;">Quantité</th>
-          <th style="width:120px;">Prix unitaire<br/>(FCFA)</th>
-          <th style="width:120px;">Montant<br/>(FCFA)</th>
+          <th style="width:120px;">Prix unitaire<br/>(XOF)</th>
+          <th style="width:120px;">Montant<br/>(XOF)</th>
         </tr>
       </thead>
       <tbody>
         ${lignesHtml}
         <tr class="total">
-          <td colspan="4">TOTAL (FCFA)</td>
+          <td colspan="4">TOTAL (XOF)</td>
           <td class="num">${fmt(d.montantTotal)}</td>
         </tr>
       </tbody>

@@ -31,8 +31,8 @@ type Opportunite = {
 type Apercu = { periodeLabel: string; identifiees: Opportunite[]; soumises: Opportunite[] }
 
 function fmtFcfa(n: number) {
-  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M FCFA`
-  return `${n.toLocaleString('fr-FR')} FCFA`
+  if (n >= 1_000_000) return `${(n / 1_000_000).toLocaleString('fr-FR', { maximumFractionDigits: 1 })} M XOF`
+  return `${n.toLocaleString('fr-FR')} XOF`
 }
 
 function fmtDate(d: string | null) {

@@ -221,7 +221,7 @@ export default function BonsDeCommandeClient({ deTitre, pcaTitre }: { deTitre: s
                   <td style={{ fontWeight: 600, whiteSpace: 'normal' }}>{bc.fournisseur_nom}</td>
                   <td style={{ fontSize: 13, whiteSpace: 'normal', lineHeight: 1.35 }}>{bc.objet}</td>
                   <td style={{ fontSize: 12.5, whiteSpace: 'normal' }}>{bc.code_budgetaire ?? '—'}</td>
-                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(bc.montant_total).toLocaleString('fr-FR')} FCFA</td>
+                  <td style={{ fontWeight: 700, whiteSpace: 'nowrap' }}>{Number(bc.montant_total).toLocaleString('fr-FR')} XOF</td>
                   <td style={{ fontSize: 12.5 }}>{bc.signataire_role === 'de' ? deTitre : pcaTitre}</td>
                   <td>
                     <span style={{
@@ -334,7 +334,7 @@ export default function BonsDeCommandeClient({ deTitre, pcaTitre }: { deTitre: s
                     <input style={inputStyle} value={l.jour} onChange={e => majLigne(i, { jour: e.target.value })} placeholder="N°" />
                     <input style={inputStyle} value={l.designation} onChange={e => majLigne(i, { designation: e.target.value })} placeholder="Désignation" />
                     <input style={inputStyle} type="number" value={l.quantite} onChange={e => majLigne(i, { quantite: e.target.value })} placeholder="Qté" />
-                    <input style={inputStyle} type="number" value={l.prixUnitaire} onChange={e => majLigne(i, { prixUnitaire: e.target.value })} placeholder="P.U. FCFA" />
+                    <input style={inputStyle} type="number" value={l.prixUnitaire} onChange={e => majLigne(i, { prixUnitaire: e.target.value })} placeholder="P.U. XOF" />
                     <span style={{ fontSize: 12.5, fontWeight: 600, textAlign: 'right' }}>
                       {((Number(l.quantite) || 0) * (Number(l.prixUnitaire) || 0)).toLocaleString('fr-FR')}
                     </span>
@@ -351,7 +351,7 @@ export default function BonsDeCommandeClient({ deTitre, pcaTitre }: { deTitre: s
                 display: 'flex', justifyContent: 'space-between', alignItems: 'center', padding: '10px 16px',
                 background: '#f9fafb', borderRadius: 8, marginBottom: 16,
               }}>
-                <span style={{ fontSize: 13, fontWeight: 700 }}>Total : {montantTotal.toLocaleString('fr-FR')} FCFA</span>
+                <span style={{ fontSize: 13, fontWeight: 700 }}>Total : {montantTotal.toLocaleString('fr-FR')} XOF</span>
                 <span style={{ fontSize: 12.5, color: 'var(--abed-muted)' }}>Signataire prévu : <strong>{signatairePrevu}</strong> {montantTotal < SEUIL_PCA ? '(< 3 000 000)' : '(≥ 3 000 000)'}</span>
               </div>
 

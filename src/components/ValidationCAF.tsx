@@ -234,7 +234,7 @@ export default function ValidationCAF() {
                     </span>
                     {' '}— {periodeCourte(s.periode_mois, s.periode_annee)}
                     {' '}— <strong>{s.heures_retenues} h</strong>
-                    {' '}→ <strong style={{ color: 'var(--abed-green)' }}>{montant.toLocaleString('fr-FR')} FCFA</strong>
+                    {' '}→ <strong style={{ color: 'var(--abed-green)' }}>{montant.toLocaleString('fr-FR')} XOF</strong>
                   </span>
                 </div>
                 <span style={{ fontSize: 13 }}>{isOpen ? '▲' : '▼'}</span>
@@ -243,7 +243,7 @@ export default function ValidationCAF() {
                 <div style={{ marginTop: 16, display: 'grid', gap: 14 }}>
                   <div style={{ background: '#f0fdf4', border: '1px solid #bbf7d0', borderRadius: 8, padding: 12 }}>
                     <p style={{ fontSize: 13, fontWeight: 600 }}>
-                      Montant : {montant.toLocaleString('fr-FR')} FCFA ({s.heures_retenues} h × {taux.toLocaleString('fr-FR')} F{calc.detailPrime})
+                      Montant : {montant.toLocaleString('fr-FR')} XOF ({s.heures_retenues} h × {taux.toLocaleString('fr-FR')} XOF{calc.detailPrime})
                     </p>
                     {calc.source === 'flat' && (
                       <p style={{ fontSize: 11, color: '#b45309', marginTop: 4 }}>
@@ -274,7 +274,7 @@ export default function ValidationCAF() {
                   <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
                     <button className="btn" style={{ background: '#166534', fontSize: 13 }}
                       disabled={submitting === s.id} onClick={() => decider(s.id, 'valider')}>
-                      ✓ Valider — {montant.toLocaleString('fr-FR')} FCFA
+                      ✓ Valider — {montant.toLocaleString('fr-FR')} XOF
                     </button>
                     <button className="btn danger" style={{ fontSize: 13 }}
                       disabled={submitting === s.id} onClick={() => decider(s.id, 'corriger')}>
@@ -309,7 +309,7 @@ export default function ValidationCAF() {
                 </span>
               </div>
               <strong style={{ color: '#b45309', fontSize: 13 }}>
-                {(s.montant_caf ?? 0).toLocaleString('fr-FR')} FCFA
+                {(s.montant_caf ?? 0).toLocaleString('fr-FR')} XOF
               </strong>
             </div>
           ))}
@@ -334,7 +334,7 @@ export default function ValidationCAF() {
                       {s.prestataire?.prenoms} {s.prestataire?.nom} — {periodeCourte(s.periode_mois, s.periode_annee)}
                       {s.montant_caf != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
-                          {s.montant_caf.toLocaleString('fr-FR')} FCFA
+                          {s.montant_caf.toLocaleString('fr-FR')} XOF
                         </strong>
                       )}
                     </span>
@@ -375,7 +375,7 @@ export default function ValidationCAF() {
                 <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 8 }}>
                   {s.titre} — {periodeCourte(s.periode_mois, s.periode_annee)} —{' '}
                   <strong style={{ color: 'var(--abed-green)' }}>
-                    {(s.montant_caf ?? 0).toLocaleString('fr-FR')} FCFA
+                    {(s.montant_caf ?? 0).toLocaleString('fr-FR')} XOF
                   </strong>
                 </span>
               </div>
@@ -406,10 +406,10 @@ export default function ValidationCAF() {
                   <div>
                     <strong style={{ fontSize: 15 }}>{p.prenoms} {p.nom}</strong>
                     <div style={{ display: 'flex', gap: 16, marginTop: 6, fontSize: 13 }}>
-                      <span>Total validé : <strong>{p.total_valide.toLocaleString('fr-FR')} F</strong></span>
-                      <span>Déjà payé : <strong style={{ color: '#166534' }}>{p.total_paye.toLocaleString('fr-FR')} F</strong></span>
+                      <span>Total validé : <strong>{p.total_valide.toLocaleString('fr-FR')} XOF</strong></span>
+                      <span>Déjà payé : <strong style={{ color: '#166534' }}>{p.total_paye.toLocaleString('fr-FR')} XOF</strong></span>
                       <span>Reste dû : <strong style={{ color: reste > 0 ? '#991b1b' : '#166534' }}>
-                        {reste.toLocaleString('fr-FR')} F</strong>
+                        {reste.toLocaleString('fr-FR')} XOF</strong>
                       </span>
                     </div>
                   </div>
@@ -417,7 +417,7 @@ export default function ValidationCAF() {
                 {reste > 0 && (
                   <div style={{ marginTop: 12, display: 'grid', gridTemplateColumns: '1fr 1fr 2fr auto', gap: 8, alignItems: 'end' }}>
                     <div>
-                      <label style={{ fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 4 }}>Montant (FCFA) *</label>
+                      <label style={{ fontSize: 11, fontWeight: 600, display: 'block', marginBottom: 4 }}>Montant (XOF) *</label>
                       <input className="input" type="number" min={1} step={500} placeholder={String(reste)}
                         value={form.montant}
                         onChange={e => setCreditForm(f => ({ ...f, [p.id]: { ...form, montant: e.target.value } }))} />

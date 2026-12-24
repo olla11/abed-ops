@@ -15,7 +15,7 @@ const card: React.CSSProperties = {
   borderRadius: 10, padding: '20px 24px',
 }
 
-const fmtFCFA = (n: number) => n.toLocaleString('fr-FR') + ' FCFA'
+const fmtFCFA = (n: number) => n.toLocaleString('fr-FR') + ' XOF'
 
 // Pour un prestataire (direct/à crédit), salaire_brut est un taux horaire —
 // le coût mensuel réel est ce taux multiplié par le plafond d'heures/mois

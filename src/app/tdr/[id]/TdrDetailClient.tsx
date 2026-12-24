@@ -288,7 +288,7 @@ function ChapitreEditor({ chapitre, onChange, readOnly, collab, onComment, onCli
             {estChapitreBudget && tableau.lignes.length > 0 && (
               <tr style={{ fontWeight: 700, background: '#f0fdf4' }}>
                 <td colSpan={Math.max(1, tableau.colonnes.length - 1)} style={{ textAlign: 'right' }}>TOTAL</td>
-                <td style={{ textAlign: 'right', color: 'var(--abed-green)' }}>{totalBudget.toLocaleString('fr-FR')} FCFA</td>
+                <td style={{ textAlign: 'right', color: 'var(--abed-green)' }}>{totalBudget.toLocaleString('fr-FR')} XOF</td>
                 {!readOnly && <td></td>}
               </tr>
             )}

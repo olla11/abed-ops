@@ -77,7 +77,7 @@ export async function POST(
       await admin.from('notifications').insert({
         user_id: item.beneficiaire_id,
         titre: 'Paiement effectué ✓',
-        message: `${item.objet} — ${Number(item.montant).toLocaleString('fr-FR')} FCFA payés.`,
+        message: `${item.objet} — ${Number(item.montant).toLocaleString('fr-FR')} XOF payés.`,
         lien: item.source_type === 'timesheet' ? '/timesheets' : '/demandes',
       }).then(({ error: e }) => { if (e) console.error('[pay-roll] notif bénéficiaire:', e) })
 
@@ -111,7 +111,7 @@ function buildRecu({ beneficiaire, item, appelNumero, docLien }: any) {
         <table style="width:100%;border-collapse:collapse;margin:16px 0;">
           <tr><td style="font-weight:600;padding:6px 0;width:180px;">Type</td><td>${SOURCE_LABELS[item.source_type] ?? item.source_type}</td></tr>
           <tr><td style="font-weight:600;padding:6px 0;">Objet</td><td>${item.objet}</td></tr>
-          <tr><td style="font-weight:600;padding:6px 0;">Montant payé</td><td><strong style="color:#166534;font-size:16px;">${Number(item.montant).toLocaleString('fr-FR')} FCFA</strong></td></tr>
+          <tr><td style="font-weight:600;padding:6px 0;">Montant payé</td><td><strong style="color:#166534;font-size:16px;">${Number(item.montant).toLocaleString('fr-FR')} XOF</strong></td></tr>
           <tr><td style="font-weight:600;padding:6px 0;">Date de paiement</td><td>${now}</td></tr>
           <tr><td style="font-weight:600;padding:6px 0;">Appel de fonds</td><td>N° ${appelNumero}</td></tr>
         </table>

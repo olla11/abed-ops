@@ -98,7 +98,7 @@ export default function ValidationTimesheetsDE({ userId }: { userId: string }) {
                     {s.prestataire?.prenoms} {s.prestataire?.nom}
                     {' '}— {periodeCourte(s.periode_mois, s.periode_annee)}
                     {' '}— <strong>{s.heures_retenues} h</strong>
-                    {' '}→ <strong style={{ color: 'var(--abed-green)' }}>{(s.montant_caf ?? 0).toLocaleString('fr-FR')} FCFA</strong>
+                    {' '}→ <strong style={{ color: 'var(--abed-green)' }}>{(s.montant_caf ?? 0).toLocaleString('fr-FR')} XOF</strong>
                   </span>
                 </div>
                 <span style={{ fontSize: 13 }}>{isOpen ? '▲' : '▼'}</span>
@@ -159,7 +159,7 @@ export default function ValidationTimesheetsDE({ userId }: { userId: string }) {
                       {s.prestataire?.prenoms} {s.prestataire?.nom} — {periodeCourte(s.periode_mois, s.periode_annee)}
                       {s.montant_caf != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
-                          {s.montant_caf.toLocaleString('fr-FR')} FCFA
+                          {s.montant_caf.toLocaleString('fr-FR')} XOF
                         </strong>
                       )}
                     </span>

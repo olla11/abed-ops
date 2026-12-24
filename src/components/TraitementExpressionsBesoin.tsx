@@ -116,7 +116,7 @@ export default function TraitementExpressionsBesoin({ role, userId, hideMesDeman
             </div>
             <div style={{ fontSize: 13, fontWeight: 500, color: '#111827' }}>{e.projet_service}</div>
             <div style={{ fontSize: 12, color: 'var(--abed-muted)', marginTop: 2 }}>
-              <strong style={{ color: 'var(--abed-green)' }}>{Number(e.montant_total).toLocaleString('fr-FR')} FCFA</strong>
+              <strong style={{ color: 'var(--abed-green)' }}>{Number(e.montant_total).toLocaleString('fr-FR')} XOF</strong>
               {' '}— {e.nature_depense} — {new Date(e.created_at).toLocaleDateString('fr-FR')}
             </div>
           </div>

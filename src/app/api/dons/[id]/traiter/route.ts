@@ -41,7 +41,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
     ? {
         user_id: don.profile_id,
         titre: `Merci — bienvenue dans ${NOM_CLUB}`,
-        message: `Votre don de ${Number(don.montant).toLocaleString('fr-FR')} F CFA${objet} a été confirmé. Merci pour votre soutien à ABED !`,
+        message: `Votre don de ${Number(don.montant).toLocaleString('fr-FR')} XOF${objet} a été confirmé. Merci pour votre soutien à ABED !`,
         lien: '/abed-heritage',
       }
     : {
