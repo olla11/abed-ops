@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import Pagination, { paginate } from '@/components/Pagination'
 import { calculerHonoraire, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 type Soumission = {
   id: string; titre: string; status: string
-  periode_mois: number; periode_annee: number
+  periode_mois: number | null; periode_annee: number
   heures_declarees: number; heures_retenues: number | null; montant_caf: number | null
   fichier_timesheet_url: string | null; fichier_livrable_url: string | null
   corrige_le: string | null
@@ -221,7 +222,7 @@ export default function ValidationManager() {
                   <strong>{s.titre}</strong>
                   <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 10 }}>
                     {s.prestataire?.prenoms} {s.prestataire?.nom}
-                    {' '}— {s.periode_mois}/{s.periode_annee}
+                    {' '}— {periodeCourte(s.periode_mois, s.periode_annee)}
                     {' '}— {s.heures_declarees} h déclarées
                   </span>
                 </div>
@@ -330,7 +331,7 @@ export default function ValidationManager() {
                   <div>
                     <strong>{s.titre}</strong>
                     <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 10 }}>
-                      {s.prestataire?.prenoms} {s.prestataire?.nom} — {s.periode_mois}/{s.periode_annee}
+                      {s.prestataire?.prenoms} {s.prestataire?.nom} — {periodeCourte(s.periode_mois, s.periode_annee)}
                       {s.montant_caf != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
                           {s.montant_caf.toLocaleString('fr-FR')} FCFA

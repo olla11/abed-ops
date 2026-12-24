@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
 import { sendEmail } from '@/lib/resend'
+import { periodeNom, periodeLongue } from '@/lib/periode-soumission'
 
 export async function POST(
   _req: NextRequest,
@@ -41,13 +42,13 @@ export async function POST(
   if (error) return NextResponse.json({ error: error.message }, { status: 400 })
 
   const prest = soum.prestataire as any
-  const moisNom = new Date(soum.periode_annee, soum.periode_mois - 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const moisNom = periodeNom(soum.periode_mois, soum.periode_annee)
 
   // Notification
   await supabase.from('notifications').insert({
     user_id: soum.prestataire_id,
     titre: 'Paiement effectué ✓',
-    message: `${soum.titre} — ${soum.montant_caf!.toLocaleString('fr-FR')} FCFA payés pour ${moisNom}.`,
+    message: `${soum.titre} — ${soum.montant_caf!.toLocaleString('fr-FR')} FCFA payés pour ${periodeLongue(soum.periode_mois, soum.periode_annee)}.`,
     lien: '/timesheets',
   })
 

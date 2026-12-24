@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 // Détermine chez qui se trouve le dossier selon son statut
 function chezQui(type: string, status: string): string {
@@ -118,7 +119,7 @@ export async function GET(req: NextRequest) {
       reference: s.titre,
       concerne: `${p?.prenoms} ${p?.nom}`,
       type_emploi: p?.type_emploi,
-      periode: `${s.periode_mois}/${s.periode_annee}`,
+      periode: periodeCourte(s.periode_mois, s.periode_annee),
       montant: s.montant_caf,
       status: s.status,
       chez_qui: chezQui('timesheet', s.status),

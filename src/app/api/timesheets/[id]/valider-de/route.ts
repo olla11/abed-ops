@@ -1,6 +1,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
 import { ajouterAuPayRoll } from '@/lib/pay-roll'
+import { periodeNom } from '@/lib/periode-soumission'
 
 // Autorisation finale DE des timesheets prestataires — symétrique à
 // l'étape valide_caf -> autorise déjà en place pour les rapports mensuels
@@ -45,7 +46,7 @@ export async function POST(
   }
 
   const now = new Date().toISOString()
-  const mois = new Date(soum.periode_annee, soum.periode_mois - 1).toLocaleDateString('fr-FR', { month: 'long', year: 'numeric' })
+  const mois = periodeNom(soum.periode_mois, soum.periode_annee)
 
   if (action === 'autoriser') {
     await supabase.from('soumissions').update({

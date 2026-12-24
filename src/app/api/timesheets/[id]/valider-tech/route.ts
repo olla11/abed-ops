@@ -2,12 +2,13 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
 import { sendEmail } from '@/lib/resend'
 import { getTitulaireOfficiel } from '@/lib/titre-principal'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 // ── Templates email ──────────────────────────────────────────────────────────
 
 function emailDirectValide({
   prenom, titre, heures, mois, annee, appUrl,
-}: { prenom: string; titre: string; heures: number; mois: number; annee: number; appUrl: string }) {
+}: { prenom: string; titre: string; heures: number; mois: number | null; annee: number; appUrl: string }) {
   const lien = `${appUrl}/timesheets`
   return {
     subject: `✅ Timesheet validé — ${titre}`,
@@ -25,7 +26,7 @@ function emailDirectValide({
     </p>
     <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:16px 20px;margin-bottom:24px">
       <p style="margin:0;font-size:14px"><strong>${titre}</strong></p>
-      <p style="margin:4px 0 0;font-size:13px;color:#4b5563">${heures}h retenues — ${mois}/${annee}</p>
+      <p style="margin:4px 0 0;font-size:13px;color:#4b5563">${heures}h retenues — ${periodeCourte(mois, annee)}</p>
     </div>
     <p style="margin:0 0 24px;font-size:14px;color:#374151;line-height:1.6">
       Vous pouvez maintenant <strong>soumettre votre demande de paiement</strong> pour recevoir votre règlement.
@@ -46,7 +47,7 @@ function emailDirectValide({
 
 function emailCreditValide({
   prenom, titre, heures, mois, annee, appUrl,
-}: { prenom: string; titre: string; heures: number; mois: number; annee: number; appUrl: string }) {
+}: { prenom: string; titre: string; heures: number; mois: number | null; annee: number; appUrl: string }) {
   const lien = `${appUrl}/timesheets`
   return {
     subject: `✅ Timesheet validé — compteur crédit mis à jour`,
@@ -64,7 +65,7 @@ function emailCreditValide({
     </p>
     <div style="background:#f0fdf4;border:1px solid #bbf7d0;border-radius:8px;padding:16px 20px;margin-bottom:24px">
       <p style="margin:0;font-size:14px"><strong>${titre}</strong></p>
-      <p style="margin:4px 0 0;font-size:13px;color:#4b5563">${heures}h retenues — ${mois}/${annee}</p>
+      <p style="margin:4px 0 0;font-size:13px;color:#4b5563">${heures}h retenues — ${periodeCourte(mois, annee)}</p>
     </div>
     <p style="margin:0 0 24px;font-size:14px;color:#374151;line-height:1.6">
       Votre <strong>compteur de crédit</strong> a été mis à jour. Vous pouvez consulter votre solde,

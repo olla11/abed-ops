@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 export async function GET(req: NextRequest) {
   const supabase = await createClient()
@@ -44,7 +45,7 @@ export async function GET(req: NextRequest) {
     items.push({
       id: s.id, type: 'timesheet',
       reference: s.titre,
-      periode: `${s.periode_mois}/${s.periode_annee}`,
+      periode: periodeCourte(s.periode_mois, s.periode_annee),
       montant: s.montant_caf,
       status: s.status,
       created_at: s.created_at,

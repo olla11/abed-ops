@@ -2,10 +2,11 @@
 import { useState, useRef, useEffect, Fragment } from 'react'
 import { createClient } from '@/lib/supabase-client'
 import DemandePaiementForm from './DemandePaiementForm'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 type Soumission = {
   id: string; titre: string; status: string
-  periode_mois: number; periode_annee: number
+  periode_mois: number | null; periode_annee: number
   heures_declarees: number; heures_retenues: number | null; montant_caf: number | null
   commentaire_manager: string | null; commentaire_caf: string | null
   fichier_timesheet_url: string | null; fichier_livrable_url: string | null; fichier_facture_url: string | null
@@ -53,7 +54,8 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
 
   const [titre, setTitre] = useState('')
   const [mois, setMois] = useState(new Date().getMonth() + 1)
-  const [annee, setAnnee] = useState(new Date().getFullYear())
+  // Crédit : feuille de temps annuelle. En janvier, on propose l'année écoulée.
+  const [annee, setAnnee] = useState(estCredit && new Date().getMonth() === 0 ? new Date().getFullYear() - 1 : new Date().getFullYear())
   const [heures, setHeures] = useState<number | ''>('')
   const [fileTS, setFileTS] = useState<File | null>(null)
   const [fileLiv, setFileLiv] = useState<File | null>(null)
@@ -65,7 +67,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
   const [reFiles, setReFiles] = useState<Record<string, { ts?: File; liv?: File; fac?: File }>>({})
   const [correcting, setCorrecting] = useState<string | null>(null)
   const [corrFiles, setCorrFiles] = useState<Record<string, { ts?: File; liv?: File; fac?: File }>>({})
-  const [corrPeriode, setCorrPeriode] = useState<Record<string, { mois: number; annee: number }>>({})
+  const [corrPeriode, setCorrPeriode] = useState<Record<string, { mois: number | null; annee: number }>>({})
   const [correctingSubmitting, setCorrectingSubmitting] = useState<string | null>(null)
   const [confirmDelete, setConfirmDelete] = useState<string | null>(null)
   const [deleting, setDeleting] = useState<string | null>(null)
@@ -102,6 +104,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
     if (!fileTS) { setMsg('Le fichier Excel timesheet est obligatoire.'); return }
     if (!estDirect && !estCredit && !fileLiv) { setMsg('Le fichier PDF livrable est obligatoire.'); return }
     if (!estDirect && !estCredit && !fileFac) { setMsg('Le fichier PDF facture est obligatoire.'); return }
+    if (estCredit && !fileFac) { setMsg('Joignez la facture simple correspondante.'); return }
 
     setLoading(true); setMsg('Envoi des fichiers…')
     try {
@@ -115,7 +118,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
-          titre, periode_mois: mois, periode_annee: annee,
+          titre, periode_mois: estCredit ? null : mois, periode_annee: annee,
           heures_declarees: heures,
           fichier_timesheet_url: urlTS,
           fichier_livrable_url: urlLiv || undefined,
@@ -124,7 +127,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
       })
       const json = await res.json()
       if (!res.ok) { setMsg('Erreur : ' + json.error); return }
-      setMsg('✓ Timesheet envoyé à votre responsable pour validation.')
+      setMsg(estCredit ? '✓ Feuille de temps annuelle envoyée à votre superviseur pour approbation.' : '✓ Timesheet envoyé à votre responsable pour validation.')
       setTitre(''); setHeures('')
       setFileTS(null); setFileLiv(null); setFileFac(null)
       if (tsRef.current) tsRef.current.value = ''
@@ -163,14 +166,14 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
     const soum = history.find(s => s.id === soumId)
     const periode = corrPeriode[soumId]
     const periodeChangee = periode && soum && (periode.mois !== soum.periode_mois || periode.annee !== soum.periode_annee)
-    if (!rf.ts && !rf.liv && !rf.fac && !periodeChangee) { setMsg('Choisissez au moins un fichier à remplacer, ou corrigez le mois.'); return }
+    if (!rf.ts && !rf.liv && !rf.fac && !periodeChangee) { setMsg(soum?.periode_mois == null ? 'Choisissez au moins un fichier à remplacer, ou corrigez l\'année.' : 'Choisissez au moins un fichier à remplacer, ou corrigez le mois.'); return }
     setCorrectingSubmitting(soumId)
     try {
       const uploads: Record<string, string | number> = {}
       if (rf.ts) uploads.fichier_timesheet_url = await uploadFile(rf.ts, 'timesheet')
       if (rf.liv) uploads.fichier_livrable_url = await uploadFile(rf.liv, 'livrable')
       if (rf.fac) uploads.fichier_facture_url = await uploadFile(rf.fac, 'facture')
-      if (periode) { uploads.periode_mois = periode.mois; uploads.periode_annee = periode.annee }
+      if (periode) { if (periode.mois != null) uploads.periode_mois = periode.mois; uploads.periode_annee = periode.annee }
       const res = await fetch(`/api/timesheets/${soumId}/corriger`, {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
@@ -212,7 +215,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
           <div>
             <h3 style={{ color: 'var(--abed-green)', marginBottom: 4 }}>💳 Demande de paiement</h3>
             <p style={{ fontSize: 13, color: 'var(--abed-muted)' }}>
-              Timesheet validé : <strong>{demandeForSoum.titre}</strong> — {demandeForSoum.periode_mois}/{demandeForSoum.periode_annee}
+              Timesheet validé : <strong>{demandeForSoum.titre}</strong> — {periodeCourte(demandeForSoum.periode_mois, demandeForSoum.periode_annee)}
               {demandeForSoum.montant_caf != null && (
                 <> — <strong style={{ color: 'var(--abed-green)' }}>{demandeForSoum.montant_caf.toLocaleString('fr-FR')} FCFA</strong></>
               )}
@@ -227,7 +230,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
           onClose={() => { setDemandeForSoum(null); loadHistory() }}
           soumissionId={demandeForSoum.id}
           prefill={{
-            objet: `Paiement timesheet : ${demandeForSoum.titre} (${demandeForSoum.periode_mois}/${demandeForSoum.periode_annee})`,
+            objet: `Paiement timesheet : ${demandeForSoum.titre} (${periodeCourte(demandeForSoum.periode_mois, demandeForSoum.periode_annee)})`,
             montant: demandeForSoum.montant_caf != null ? String(demandeForSoum.montant_caf) : '',
             nature_depense: 'Prestation directe',
           }}
@@ -263,7 +266,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
           {solde.entries.length > 0 && (
             <div className="card" style={{ padding: 0, overflow: 'hidden' }}>
               <div style={{ padding: '12px 16px', background: '#f9fafb', borderBottom: '1px solid var(--abed-border)' }}>
-                <h3 style={{ margin: 0, fontSize: 14 }}>📋 Détail par mois</h3>
+                <h3 style={{ margin: 0, fontSize: 14 }}>📋 Détail par période</h3>
               </div>
               <div>
                 {solde.entries.map((e: any) => {
@@ -278,7 +281,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                       <div>
                         <span style={{ fontWeight: 600, fontSize: 13 }}>{e.titre}</span>
                         <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 8 }}>
-                          {e.mois}/{e.annee}
+                          {periodeCourte(e.mois, e.annee)}
                         </span>
                         {e.heures > 0 && (
                           <span style={{ fontSize: 12, color: '#374151', marginLeft: 8 }}>
@@ -352,7 +355,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
               <div>
                 <span style={{ fontWeight: 600, fontSize: 14 }}>{s.titre}</span>
                 <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 10 }}>
-                  {s.periode_mois}/{s.periode_annee}
+                  {periodeCourte(s.periode_mois, s.periode_annee)}
                   {s.heures_retenues != null && ` · ${s.heures_retenues} h retenues`}
                 </span>
                 {s.montant_caf != null && (
@@ -435,43 +438,57 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
       {/* ── Nouvelle soumission ── */}
       <div className="card">
         <h3 style={{ marginBottom: 4 }}>
-          {estDirect ? 'Soumettre un timesheet' : 'Soumettre un dossier mensuel'}
+          {estDirect ? 'Soumettre un timesheet' : estCredit ? 'Soumettre la feuille de temps annuelle' : 'Soumettre un dossier mensuel'}
         </h3>
-        <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: 20 }}>
-          {estDirect || estCredit
+        <p style={{ fontSize: 13, color: 'var(--abed-muted)', marginBottom: estCredit ? 14 : 20 }}>
+          {estCredit
+            ? 'Feuille de temps de l’année (Excel), approuvée par votre superviseur, et facture simple correspondante : obligatoires. Un livrable est optionnel.'
+            : estDirect
             ? 'Le timesheet Excel est obligatoire. Un livrable est optionnel.'
             : 'Joignez les trois fichiers obligatoires (timesheet, livrable, facture).'}
         </p>
+        {estCredit && (
+          <div style={{ display: 'flex', gap: 10, alignItems: 'flex-start', padding: '10px 14px', borderRadius: 10, marginBottom: 20,
+            background: '#fffbeb', border: '1px solid #fde68a', fontSize: 12.5, color: '#92400e', lineHeight: 1.5 }}>
+            <span aria-hidden="true">🗓️</span>
+            <span>
+              Une seule soumission pour l’exercice <strong>{annee}</strong>, à déposer au plus tard le <strong>25 décembre {annee} à 17 h</strong>.
+              Les heures retenues sont rémunérées au taux horaire de votre niveau (barème en vigueur).
+            </span>
+          </div>
+        )}
 
         <div className="field">
           <label className="label">Titre de la soumission *</label>
           <input className="input" value={titre}
-            placeholder="Ex : Timesheet juin 2026 — Accompagnement startups"
+            placeholder={estCredit ? `Ex : Feuille de temps annuelle ${annee} — Programme Lead` : 'Ex : Timesheet juin 2026 — Accompagnement startups'}
             onChange={e => setTitre(e.target.value)} />
         </div>
 
-        <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: '1fr 1fr 1fr', gap: 12 }}>
+        <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: estCredit ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
+          {!estCredit && (
+            <div className="field">
+              <label className="label">Mois *</label>
+              <input className="input" type="number" min={1} max={12} value={mois}
+                onChange={e => setMois(+e.target.value)} />
+            </div>
+          )}
           <div className="field">
-            <label className="label">Mois *</label>
-            <input className="input" type="number" min={1} max={12} value={mois}
-              onChange={e => setMois(+e.target.value)} />
-          </div>
-          <div className="field">
-            <label className="label">Année *</label>
+            <label className="label">{estCredit ? 'Exercice (année) *' : 'Année *'}</label>
             <input className="input" type="number" value={annee}
               onChange={e => setAnnee(+e.target.value)} />
           </div>
           <div className="field">
-            <label className="label">Heures déclarées *</label>
+            <label className="label">{estCredit ? 'Heures déclarées sur l’année *' : 'Heures déclarées *'}</label>
             <input className="input" type="number" min={0.5} step={0.5}
-              value={heures} placeholder="ex : 20"
+              value={heures} placeholder={estCredit ? 'ex : 480' : 'ex : 20'}
               onChange={e => setHeures(e.target.value ? +e.target.value : '')} />
           </div>
         </div>
 
-        <div style={{ display: 'grid', gridTemplateColumns: (estDirect || estCredit) ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
+        <div className="grid-3" style={{ display: 'grid', gridTemplateColumns: estDirect ? '1fr 1fr' : '1fr 1fr 1fr', gap: 12 }}>
           <div className="field">
-            <label className="label">📊 Timesheet Excel *</label>
+            <label className="label">{estCredit ? '📊 Feuille de temps annuelle (Excel) *' : '📊 Timesheet Excel *'}</label>
             <input ref={tsRef} className="input" type="file" accept=".xlsx,.xls,.csv"
               onChange={e => setFileTS(e.target.files?.[0] ?? null)} />
           </div>
@@ -480,9 +497,9 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
             <input ref={livRef} className="input" type="file" accept=".pdf,.doc,.docx"
               onChange={e => setFileLiv(e.target.files?.[0] ?? null)} />
           </div>
-          {!estDirect && !estCredit && (
+          {!estDirect && (
             <div className="field">
-              <label className="label">🧾 Facture PDF *</label>
+              <label className="label">{estCredit ? '🧾 Facture simple (PDF) *' : '🧾 Facture PDF *'}</label>
               <input ref={facRef} className="input" type="file" accept=".pdf"
                 onChange={e => setFileFac(e.target.files?.[0] ?? null)} />
             </div>
@@ -517,7 +534,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                     <Fragment key={s.id}>
                       <tr>
                         <td style={{ fontWeight: 500 }}>{s.titre}</td>
-                        <td style={{ fontSize: 12 }}>{s.periode_mois}/{s.periode_annee}</td>
+                        <td style={{ fontSize: 12 }}>{periodeCourte(s.periode_mois, s.periode_annee)}</td>
                         <td style={{ fontSize: 12 }}>{s.heures_declarees} h</td>
                         <td style={{ fontSize: 12 }}>{s.heures_retenues != null ? `${s.heures_retenues} h` : '—'}</td>
                         <td style={{ fontSize: 12 }}>
@@ -564,13 +581,15 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                         <tr>
                           <td colSpan={7} style={{ background: '#f9fafb', padding: 14 }}>
                             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 12 }}>
-                              <div>
-                                <label style={{ fontSize: 11, fontWeight: 600 }}>Mois</label>
-                                <input className="input" type="number" min={1} max={12}
-                                  style={{ width: 80, display: 'block', marginTop: 4 }}
-                                  value={corrPeriode[s.id]?.mois ?? s.periode_mois}
-                                  onChange={e => setCorrPeriode(p => ({ ...p, [s.id]: { mois: +e.target.value, annee: p[s.id]?.annee ?? s.periode_annee } }))} />
-                              </div>
+                              {s.periode_mois != null && (
+                                <div>
+                                  <label style={{ fontSize: 11, fontWeight: 600 }}>Mois</label>
+                                  <input className="input" type="number" min={1} max={12}
+                                    style={{ width: 80, display: 'block', marginTop: 4 }}
+                                    value={corrPeriode[s.id]?.mois ?? s.periode_mois}
+                                    onChange={e => setCorrPeriode(p => ({ ...p, [s.id]: { mois: +e.target.value, annee: p[s.id]?.annee ?? s.periode_annee } }))} />
+                                </div>
+                              )}
                               <div>
                                 <label style={{ fontSize: 11, fontWeight: 600 }}>Année</label>
                                 <input className="input" type="number"
@@ -580,7 +599,7 @@ export default function SoumissionForm({ managerId, typeEmploi }: { managerId: s
                               </div>
                             </div>
                             <p style={{ fontSize: 12, color: 'var(--abed-muted)', marginBottom: 8 }}>
-                              Téléversez uniquement les fichiers à remplacer (facultatif si vous corrigez seulement le mois) :
+                              Téléversez uniquement les fichiers à remplacer (facultatif si vous corrigez seulement {s.periode_mois == null ? 'l’année' : 'le mois'}) :
                             </p>
                             <div style={{ display: 'flex', gap: 14, flexWrap: 'wrap', marginBottom: 10 }}>
                               <div>

@@ -3,10 +3,11 @@ import { useEffect, useState } from 'react'
 import Pagination, { paginate } from '@/components/Pagination'
 import { createClient } from '@/lib/supabase-client'
 import { calculerHonoraire, type BaremeHonoraireRow, type PaliersCommunication } from '@/lib/bareme'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 type Soumission = {
   id: string; titre: string; status: string
-  periode_mois: number; periode_annee: number
+  periode_mois: number | null; periode_annee: number
   heures_retenues: number; justification_heures: string | null
   montant_caf: number | null; paye: boolean
   fichier_facture_url: string | null; fichier_timesheet_url: string | null; fichier_livrable_url: string | null
@@ -227,7 +228,7 @@ export default function ValidationCAF() {
                       padding: '1px 6px', borderRadius: 999, fontSize: 10, fontWeight: 600 }}>
                       {typeLabel}
                     </span>
-                    {' '}— {s.periode_mois}/{s.periode_annee}
+                    {' '}— {periodeCourte(s.periode_mois, s.periode_annee)}
                     {' '}— <strong>{s.heures_retenues} h</strong>
                     {' '}→ <strong style={{ color: 'var(--abed-green)' }}>{montant.toLocaleString('fr-FR')} FCFA</strong>
                   </span>
@@ -299,7 +300,7 @@ export default function ValidationCAF() {
               <div>
                 <strong>{s.prestataire?.prenoms} {s.prestataire?.nom}</strong>
                 <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 8 }}>
-                  {s.titre} — {s.periode_mois}/{s.periode_annee}
+                  {s.titre} — {periodeCourte(s.periode_mois, s.periode_annee)}
                 </span>
               </div>
               <strong style={{ color: '#b45309', fontSize: 13 }}>
@@ -325,7 +326,7 @@ export default function ValidationCAF() {
                   <div>
                     <strong>{s.titre}</strong>
                     <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 10 }}>
-                      {s.prestataire?.prenoms} {s.prestataire?.nom} — {s.periode_mois}/{s.periode_annee}
+                      {s.prestataire?.prenoms} {s.prestataire?.nom} — {periodeCourte(s.periode_mois, s.periode_annee)}
                       {s.montant_caf != null && (
                         <strong style={{ color: 'var(--abed-green)', marginLeft: 8 }}>
                           {s.montant_caf.toLocaleString('fr-FR')} FCFA
@@ -366,7 +367,7 @@ export default function ValidationCAF() {
               <div>
                 <strong>{s.prestataire?.prenoms} {s.prestataire?.nom}</strong>
                 <span style={{ fontSize: 12, color: 'var(--abed-muted)', marginLeft: 8 }}>
-                  {s.titre} — {s.periode_mois}/{s.periode_annee} —{' '}
+                  {s.titre} — {periodeCourte(s.periode_mois, s.periode_annee)} —{' '}
                   <strong style={{ color: 'var(--abed-green)' }}>
                     {(s.montant_caf ?? 0).toLocaleString('fr-FR')} FCFA
                   </strong>

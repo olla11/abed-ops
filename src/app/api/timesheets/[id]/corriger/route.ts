@@ -1,5 +1,6 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createClient, createAdminClient } from '@/lib/supabase-server'
+import { periodeCourte } from '@/lib/periode-soumission'
 
 // Uniquement avant que la CAF ait fixé le montant (valide_caf) — au-delà, le
 // montant est déjà calculé sur les fichiers fournis, une correction en place
@@ -17,7 +18,8 @@ export async function POST(
   if (!user) return NextResponse.json({ error: 'non authentifié' }, { status: 401 })
 
   const body = await req.json()
-  const { fichier_timesheet_url, fichier_livrable_url, fichier_facture_url, periode_mois, periode_annee } = body
+  const { fichier_timesheet_url, fichier_livrable_url, fichier_facture_url, periode_annee } = body
+  let { periode_mois } = body
   if (!fichier_timesheet_url && !fichier_livrable_url && !fichier_facture_url && periode_mois == null && periode_annee == null) {
     return NextResponse.json({ error: 'Aucun fichier à remplacer' }, { status: 400 })
   }
@@ -38,6 +40,9 @@ export async function POST(
     return NextResponse.json({ error: 'Ce dossier ne peut plus être corrigé à ce stade.' }, { status: 400 })
   }
 
+  // Feuille de temps annuelle : seule l'année se corrige, elle reste annuelle.
+  if (soum.periode_mois == null) periode_mois = null
+
   const updates: Record<string, any> = { corrige_le: new Date().toISOString() }
   if (fichier_timesheet_url) updates.fichier_timesheet_url = fichier_timesheet_url
   if (fichier_livrable_url) updates.fichier_livrable_url = fichier_livrable_url
@@ -51,7 +56,7 @@ export async function POST(
 
   const prest = soum.prestataire as any
   const message = periodeChangee
-    ? `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » (période corrigée : ${periode_mois ?? soum.periode_mois}/${periode_annee ?? soum.periode_annee}) — relisez la nouvelle version avant de le traiter.`
+    ? `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » (période corrigée : ${periodeCourte(periode_mois ?? soum.periode_mois, periode_annee ?? soum.periode_annee)}) — relisez la nouvelle version avant de le traiter.`
     : `${prest?.prenoms ?? ''} ${prest?.nom ?? ''} a mis à jour « ${soum.titre} » — relisez la nouvelle version avant de le traiter.`
 
   if (soum.status === 'soumis' && soum.manager_id) {
