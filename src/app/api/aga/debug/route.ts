@@ -1,5 +1,6 @@
 import { NextResponse } from 'next/server'
 import { createClient } from '@/lib/supabase-server'
+import { modelesTexteGemini } from '@/lib/gemini-modeles'
 
 export async function GET() {
   const supabase = await createClient()
@@ -9,25 +10,10 @@ export async function GET() {
   const apiKey = process.env.GEMINI_API_KEY
   if (!apiKey) return NextResponse.json({ ok: false, problem: 'GEMINI_API_KEY absent' })
 
-  // Liste les modèles disponibles sur cette clé
-  const listRes = await fetch(
-    `https://generativelanguage.googleapis.com/v1beta/models?key=${apiKey}`
-  ).catch((e: any) => ({ ok: false, error: e?.message }))
-
-  if (!('json' in listRes)) {
-    return NextResponse.json({ ok: false, problem: 'Erreur réseau', detail: (listRes as any).error })
-  }
-
-  const listBody = await (listRes as Response).json()
-  const models: string[] = (listBody?.models ?? [])
-    .filter((m: any) => (m.supportedGenerationMethods ?? []).includes('generateContent'))
-    .map((m: any) => m.name)
-
-  // Teste le premier modèle flash disponible
-  const flashModel = models.find(m => m.includes('flash')) ?? models[0]
-
+  const models = await modelesTexteGemini(apiKey).catch(() => [] as string[])
+  const flashModel = models[0]
   if (!flashModel) {
-    return NextResponse.json({ ok: false, problem: 'Aucun modèle generateContent disponible', all: listBody?.models?.map((m:any)=>m.name) })
+    return NextResponse.json({ ok: false, problem: 'Aucun modèle Gemini texte disponible sur cette clé (ou erreur réseau)' })
   }
 
   const testRes = await fetch(
@@ -48,9 +34,8 @@ export async function GET() {
   return NextResponse.json({
     ok: testRes.ok,
     recommended_model: flashModel,
-    all_flash_models: models.filter(m => m.includes('flash')),
+    candidats: models.slice(0, 6),
     reply,
-    key_prefix: apiKey.slice(0, 8) + '...',
     error: testRes.ok ? null : testBody,
   })
 }
