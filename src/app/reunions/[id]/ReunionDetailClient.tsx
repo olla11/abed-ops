@@ -2,8 +2,8 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Copy, Check, RefreshCw, Link2Off, Link2, Mail, Pencil, XCircle, MoreHorizontal, Lock, X } from 'lucide-react'
-import { ChoixMembres, ConfirmationEmails, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
+import { Video, Copy, Check, RefreshCw, Link2Off, Link2, Mail, Pencil, XCircle, MoreHorizontal, Lock, X, BellRing } from 'lucide-react'
+import { ChoixMembres, ConfirmationEmails, BadgeReponse, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
 import RapportReunionBloc from './RapportReunionBloc'
 import type { RapportReunion } from '@/lib/rapport-types'
 
@@ -31,11 +31,13 @@ function initiales(nom: string) {
 
 // Une ligne par personne (et non par connexion) : quelqu'un qui sort et
 // revient 6 fois n'apparaît qu'une fois, avec son heure d'arrivée.
-type Ligne = { cle: string; nom: string; sous: string; externe: boolean; organisateur: boolean; arrivee: string | null; connexions: number }
+type Ligne = { cle: string; nom: string; sous: string; externe: boolean; organisateur: boolean; arrivee: string | null; connexions: number; invite: boolean }
+type InfoReponse = { reponse: 'oui' | 'non' | 'peut_etre' | null; commentaire: string | null; repondu_le: string | null }
 
-export default function ReunionDetailClient({ reunion: r, participants, presences, invitesExternes, membres, gestion, estOrganisateur, configure }: {
+export default function ReunionDetailClient({ reunion: r, participants, presences, invitesExternes, membres, gestion, estOrganisateur, configure, reponses, estInvite, monId }: {
   reunion: Detail; participants: Membre[]; presences: Presence[]; invitesExternes: { email: string; created_at: string }[]
   membres: Membre[]; gestion: boolean; estOrganisateur: boolean; configure: boolean
+  reponses: Record<string, InfoReponse>; estInvite: boolean; monId: string
 }) {
   const router = useRouter()
   const [copie, setCopie] = useState(false)
@@ -52,6 +54,9 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   const [invites, setInvites] = useState<Set<string>>(new Set(participants.map(p => p.id)))
   const [occupe, setOccupe] = useState(false)
   const [demandeEmails, setDemandeEmails] = useState<number | null>(null)
+  const maReponse = reponses[monId] ?? null
+  const [choixReponse, setChoixReponse] = useState<InfoReponse['reponse']>(maReponse?.reponse ?? null)
+  const [commentaireReponse, setCommentaireReponse] = useState(maReponse?.commentaire ?? '')
   const menuRef = useRef<HTMLDivElement>(null)
 
   useEffect(() => {
@@ -84,26 +89,41 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
       return { arrivee: l[0]?.rejoint_le ?? null, connexions: l.length }
     }
     const res: Ligne[] = [
-      { cle: r.organisateur_id, nom: r.organisateur, sous: 'Organisateur · modérateur', externe: false, organisateur: true, ...info(r.organisateur_id) },
-      ...participants.map(p => ({ cle: p.id, nom: `${p.prenoms} ${p.nom}`, sous: p.fonction ?? 'Membre de ABED', externe: false, organisateur: false, ...info(p.id) })),
+      { cle: r.organisateur_id, nom: r.organisateur, sous: 'Organisateur · modérateur', externe: false, organisateur: true, invite: false, ...info(r.organisateur_id) },
+      ...participants.map(p => ({ cle: p.id, nom: `${p.prenoms} ${p.nom}`, sous: p.fonction ?? 'Membre de ABED', externe: false, organisateur: false, invite: true, ...info(p.id) })),
     ]
     const vus = new Set(res.map(l => l.cle))
     // Externes : invités par email et/ou venus par le lien.
     const externes = new Map<string, { nom: string; email: string | null }>()
+    const invitesExt = new Set(invitesExternes.map(i => `ext:${i.email.toLowerCase()}`))
     for (const i of invitesExternes) externes.set(`ext:${i.email.toLowerCase()}`, { nom: i.email, email: i.email })
     for (const p of presences) if (p.externe) externes.set(`ext:${(p.email ?? p.nom).toLowerCase()}`, { nom: p.nom, email: p.email })
     for (const [cle, e] of externes) {
       if (vus.has(cle)) continue
-      res.push({ cle, nom: e.nom, sous: e.email && e.email !== e.nom ? `Externe · ${e.email}` : 'Externe', externe: true, organisateur: false, ...info(cle) })
+      res.push({ cle, nom: e.nom, sous: e.email && e.email !== e.nom ? `Externe · ${e.email}` : 'Externe', externe: true, organisateur: false, invite: invitesExt.has(cle), ...info(cle) })
     }
     // Membres venus sans être sur la liste (administration).
     for (const [cle, l] of parPersonne) {
       if (vus.has(cle) || externes.has(cle)) continue
-      res.push({ cle, nom: l[0].nom, sous: 'Administration', externe: false, organisateur: false, arrivee: l[0].rejoint_le, connexions: l.length })
+      res.push({ cle, nom: l[0].nom, sous: 'Administration', externe: false, organisateur: false, invite: false, arrivee: l[0].rejoint_le, connexions: l.length })
     }
     return res
   }, [presences, participants, invitesExternes, r.organisateur, r.organisateur_id])
   const presents = lignes.filter(l => l.arrivee).length
+  const invitesListe = lignes.filter(l => l.invite)
+  const compte = (v: InfoReponse['reponse']) => invitesListe.filter(l => (reponses[l.cle]?.reponse ?? null) === v).length
+  const sansReponse = compte(null)
+
+  async function repondre() {
+    if (!choixReponse) return
+    setOccupe(true); setMessage(null)
+    const res = await fetch(`/api/reunions/${r.id}/reponse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reponse: choixReponse, commentaire: commentaireReponse }) })
+    const j = await res.json().catch(() => ({}))
+    setOccupe(false)
+    if (!res.ok) { setMessage({ ok: false, texte: j.error ?? 'Réponse impossible.' }); return }
+    setMessage({ ok: true, texte: choixReponse === 'oui' ? 'Réponse enregistrée. Vous recevrez un rappel 30 minutes avant.' : 'Réponse enregistrée.' })
+    router.refresh()
+  }
 
   async function action(body: Record<string, unknown>, succes: string) {
     setOccupe(true); setMessage(null)
@@ -210,6 +230,28 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
         <div style={{ fontSize: 13, fontWeight: 600, padding: '10px 14px', borderRadius: 10, marginBottom: 16, background: message.ok ? '#dcfce7' : '#fee2e2', color: message.ok ? '#166534' : '#991b1b' }}>{message.texte}</div>
       )}
 
+      {estInvite && !r.annulee && maintenant < finMs && (
+        <section className="card" style={{ marginBottom: 18, display: 'flex', alignItems: 'center', gap: 12, flexWrap: 'wrap' }}>
+          <div style={{ flex: '1 1 200px', minWidth: 0 }}>
+            <div style={{ fontSize: 14.5, fontWeight: 700, color: '#111827' }}>Serez-vous présent(e) ?</div>
+            <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
+              {maReponse?.reponse ? <>Votre réponse : <BadgeReponse reponse={maReponse.reponse} /></> : 'L\'organisateur voit votre réponse. Avec « Oui », vous recevez un rappel 30 min avant.'}
+            </div>
+          </div>
+          <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
+            {([['oui', '✓ Oui', '#166534', '#dcfce7'], ['peut_etre', '? Peut-être', '#92400e', '#fef3c7'], ['non', '✕ Non', '#991b1b', '#fee2e2']] as const).map(([v, lib, fg, bg]) => (
+              <button key={v} onClick={() => setChoixReponse(v)} aria-pressed={choixReponse === v}
+                style={{ padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
+                  border: `2px solid ${choixReponse === v ? fg : '#e5e7eb'}`, background: choixReponse === v ? bg : 'white', color: choixReponse === v ? fg : '#374151' }}>{lib}</button>
+            ))}
+          </div>
+          <div style={{ display: 'flex', gap: 6, flex: '1 1 100%' }}>
+            <input style={{ ...inputStyle, flex: 1 }} placeholder="Commentaire (facultatif)" maxLength={300} value={commentaireReponse} onChange={e => setCommentaireReponse(e.target.value)} />
+            <button className="btn" disabled={occupe || !choixReponse || (choixReponse === maReponse?.reponse && commentaireReponse === (maReponse?.commentaire ?? ''))} onClick={repondre}>Enregistrer</button>
+          </div>
+        </section>
+      )}
+
       <RapportReunionBloc
         idReunion={r.id} titre={r.titre} debut={r.debut} gestion={gestion} rapportIa={r.rapport_ia}
         initial={{ statut: r.rapport_statut, rapport: r.rapport, erreur: r.rapport_erreur, genere_le: r.rapport_genere_le, traductions: r.rapport_traductions }}
@@ -222,6 +264,20 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
             <h2 style={{ fontSize: 15, fontWeight: 700, margin: 0, color: '#111827' }}>Participants</h2>
             <span style={{ fontSize: 12.5, color: '#6b7280' }}><strong style={{ color: '#166534' }}>{presents}</strong> présent{presents > 1 ? 's' : ''} sur {lignes.length}</span>
           </div>
+          {invitesListe.length > 0 && !r.annulee && (
+            <div style={{ display: 'flex', alignItems: 'center', gap: 10, flexWrap: 'wrap', padding: '10px 18px', borderBottom: '1px solid #f3f4f6', background: '#fafafa', fontSize: 12.5, color: '#374151' }}>
+              <span><strong style={{ color: '#166534' }}>{compte('oui')}</strong> Oui</span>
+              <span><strong style={{ color: '#92400e' }}>{compte('peut_etre')}</strong> Peut-être</span>
+              <span><strong style={{ color: '#991b1b' }}>{compte('non')}</strong> Non</span>
+              <span><strong>{sansReponse}</strong> sans réponse</span>
+              {peutGerer && sansReponse > 0 && maintenant < debutMs && (
+                <button className="rd-lien-action" style={{ marginLeft: 'auto', fontWeight: 600, color: '#1e40af' }} disabled={occupe}
+                  onClick={() => { if (window.confirm(`Renvoyer l'invitation aux ${sansReponse} personne(s) qui n'ont pas répondu ?`)) action({ action: 'relancer' }, 'Relance envoyée à ceux qui n\'ont pas répondu.') }}>
+                  <BellRing size={13} /> Relancer
+                </button>
+              )}
+            </div>
+          )}
           <div>
             {lignes.map(l => (
               <div key={l.cle} className="rd-ligne" style={{ display: 'flex', alignItems: 'center', gap: 12, padding: '10px 18px', borderBottom: '1px solid #f9fafb' }}>
@@ -230,14 +286,19 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
                 <div style={{ minWidth: 0, flex: 1 }}>
                   <div style={{ fontSize: 13.5, fontWeight: 600, color: '#111827', overflowWrap: 'anywhere' }}>{l.nom}</div>
                   <div style={{ fontSize: 12, color: '#9ca3af', overflowWrap: 'anywhere' }}>{l.sous}</div>
+                  {reponses[l.cle]?.commentaire && <div style={{ fontSize: 12, color: '#4b5563', fontStyle: 'italic', marginTop: 2, overflowWrap: 'anywhere' }}>« {reponses[l.cle]!.commentaire} »</div>}
                 </div>
                 {l.arrivee ? (
                   <span title={l.connexions > 1 ? `${l.connexions} connexions` : undefined}
                     style={{ fontSize: 11.5, fontWeight: 600, color: '#166534', background: '#f0fdf4', padding: '3px 9px', borderRadius: 20, whiteSpace: 'nowrap' }}>
                     Présent · {fmtHeure(l.arrivee)}
                   </span>
+                ) : l.invite && !r.annulee ? (
+                  <span title={reponses[l.cle]?.repondu_le ? `Répondu le ${new Date(reponses[l.cle]!.repondu_le!).toLocaleString('fr-FR', { timeZone: TZ, day: 'numeric', month: 'short', hour: '2-digit', minute: '2-digit' })}` : undefined}>
+                    <BadgeReponse reponse={reponses[l.cle]?.reponse ?? null} sansReponse="Sans réponse" />
+                  </span>
                 ) : (
-                  <span style={{ fontSize: 11.5, color: '#9ca3af', whiteSpace: 'nowrap' }}>Invité</span>
+                  <span style={{ fontSize: 11.5, color: '#9ca3af', whiteSpace: 'nowrap' }}>{l.organisateur ? '' : 'Invité'}</span>
                 )}
               </div>
             ))}

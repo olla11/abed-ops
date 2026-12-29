@@ -91,6 +91,10 @@ async function proxyInterne(req: NextRequest, event: NextFetchEvent) {
     // Invités externes d'une réunion en visioconférence — lien avec jeton,
     // sans compte (la route vérifie elle-même le jeton et la fenêtre horaire).
     path.startsWith('/reunion/externe/') ||
+    // Réponse Oui / Non / Peut-être depuis l'email et abonnement agenda : lien signé.
+    path.startsWith('/reunion/reponse/') ||
+    path === '/api/reunions/reponse' ||
+    path.startsWith('/api/agenda/') ||
     path.startsWith('/api/reunions/externe/') ||
     path.startsWith('/api/presence/') ||
     // Tâches planifiées (Vercel Cron, ou tout appel serveur-à-serveur type

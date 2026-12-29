@@ -25,7 +25,7 @@ export async function sendEmail({
   subject: string
   html: string
   // Pièces jointes (ex. document PDF signé) — content en base64, sans le préfixe data URI.
-  attachments?: { filename: string; content: string }[]
+  attachments?: { filename: string; content: string; content_type?: string }[]
 }) {
   const apiKey = process.env.RESEND_API_KEY
   // Resend free plan: only verified domains work. Use onboarding@resend.dev as safe fallback

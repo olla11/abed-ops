@@ -32,6 +32,7 @@ export async function POST(req: NextRequest, { params }: { params: Promise<{ id:
   const dejaInvites = new Set((deja ?? []).map(d => d.email))
   const nouveaux = emails.filter(e => !dejaInvites.has(e))
   if (nouveaux.length) await admin.from('reunion_invites_externes').insert(nouveaux.map(email => ({ reunion_id: id, email, envoye_par: user.id })))
-  const { envoyes } = await inviterExternes(reunion as Reunion, emails, `${moi?.prenoms ?? ''} ${moi?.nom ?? ''}`.trim())
+  const { data: lignes } = await admin.from('reunion_invites_externes').select('id, email').eq('reunion_id', id).in('email', emails)
+  const { envoyes } = await inviterExternes(reunion as Reunion, lignes ?? [], `${moi?.prenoms ?? ''} ${moi?.nom ?? ''}`.trim())
   return NextResponse.json({ ok: true, envoyes })
 }

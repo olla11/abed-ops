@@ -15,7 +15,7 @@ export default async function ReunionsPage() {
 
   // Mes réunions : organisées par moi ou auxquelles je suis invité(e) —
   // toutes pour l'administration.
-  const { data: invitations } = await admin.from('reunion_participants').select('reunion_id').eq('profile_id', user.id)
+  const { data: invitations } = await admin.from('reunion_participants').select('reunion_id, reponse').eq('profile_id', user.id)
   const ids = (invitations ?? []).map(i => i.reunion_id)
   let q = admin.from('reunions')
     .select('id, titre, debut, duree_minutes, annulee, organisateur_id, organisateur:profiles!reunions_organisateur_id_fkey(prenoms, nom), reunion_participants(count)')
@@ -30,7 +30,10 @@ export default async function ReunionsPage() {
 
   return (
     <ReunionsClient
-      reunions={(reunions ?? []) as unknown as ReunionListe[]}
+      reunions={((reunions ?? []) as unknown as ReunionListe[]).map(r => {
+        const inv = (invitations ?? []).find(i => i.reunion_id === r.id)
+        return { ...r, ma_reponse: inv ? (inv.reponse ?? 'attente') : null }
+      })}
       membres={membres ?? []}
       myId={user.id}
       configure={!!configJaas()}

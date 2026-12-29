@@ -50,10 +50,11 @@ export async function POST(req: NextRequest) {
   // L'organisateur choisit à la création d'envoyer ou non les emails
   // d'invitation (la notification dans l'application part toujours).
   const envoyerEmails = body?.envoyer_emails !== false
-  await inviterInternes(admin, reunion as Reunion, idsInvites, organisateur, false, envoyerEmails)
+  await inviterInternes(admin, reunion as Reunion, idsInvites, organisateur, 'invitation', envoyerEmails)
   if (externes.length) {
-    await admin.from('reunion_invites_externes').insert(externes.map(email => ({ reunion_id: reunion.id, email, envoye_par: user.id })))
-    if (envoyerEmails) await inviterExternes(reunion as Reunion, externes, organisateur)
+    const { data: lignes } = await admin.from('reunion_invites_externes')
+      .insert(externes.map(email => ({ reunion_id: reunion.id, email, envoye_par: user.id }))).select('id, email')
+    if (envoyerEmails) await inviterExternes(reunion as Reunion, lignes ?? [], organisateur)
   }
 
   return NextResponse.json({ ok: true, id: reunion.id })

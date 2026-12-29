@@ -19,9 +19,9 @@ export default async function ReunionPage({ params }: { params: Promise<{ id: st
   ])
   if (!reunion) notFound()
   const [{ data: participants }, { data: presences }, { data: invitesExt }] = await Promise.all([
-    admin.from('reunion_participants').select('profile:profiles!reunion_participants_profile_id_fkey(id, prenoms, nom, fonction)').eq('reunion_id', id),
+    admin.from('reunion_participants').select('reponse, commentaire, repondu_le, profile:profiles!reunion_participants_profile_id_fkey(id, prenoms, nom, fonction)').eq('reunion_id', id),
     admin.from('reunion_presences').select('id, profile_id, nom, email, externe, rejoint_le').eq('reunion_id', id).order('rejoint_le'),
-    admin.from('reunion_invites_externes').select('email, created_at').eq('reunion_id', id).order('created_at'),
+    admin.from('reunion_invites_externes').select('email, created_at, reponse, commentaire, repondu_le').eq('reunion_id', id).order('created_at'),
   ])
   const estOrganisateur = reunion.organisateur_id === user.id
   const estAdmin = ROLES_ADMIN_REUNIONS.includes(moi?.role ?? '')
@@ -53,6 +53,12 @@ export default async function ReunionPage({ params }: { params: Promise<{ id: st
       participants={(participants ?? []).map((p: any) => p.profile).filter(Boolean)}
       presences={presences ?? []}
       invitesExternes={gestion ? (invitesExt ?? []) : []}
+      reponses={Object.fromEntries([
+        ...(participants ?? []).filter((p: any) => p.profile).map((p: any) => [p.profile.id, { reponse: p.reponse, commentaire: p.commentaire, repondu_le: p.repondu_le }]),
+        ...(gestion ? invitesExt ?? [] : []).map(e => [`ext:${e.email.toLowerCase()}`, { reponse: e.reponse, commentaire: e.commentaire, repondu_le: e.repondu_le }]),
+      ])}
+      estInvite={estInvite}
+      monId={user.id}
       membres={membres ?? []}
       gestion={gestion}
       estOrganisateur={estOrganisateur}

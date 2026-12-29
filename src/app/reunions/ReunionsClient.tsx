@@ -2,12 +2,13 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock, Sparkles } from 'lucide-react'
+import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock, Sparkles, CalendarDays } from 'lucide-react'
 
 export type ReunionListe = {
   id: string; titre: string; debut: string; duree_minutes: number; annulee: boolean; organisateur_id: string
   organisateur: { prenoms: string; nom: string } | null
   reunion_participants: { count: number }[]
+  ma_reponse?: 'oui' | 'non' | 'peut_etre' | 'attente' | null   // null : je ne suis pas invité(e)
 }
 export type Membre = { id: string; nom: string; prenoms: string; fonction: string | null }
 
@@ -200,9 +201,14 @@ export default function ReunionsClient({ reunions, membres, myId, configure, quo
           <p style={{ fontSize: 13.5, color: '#6b7280', margin: '0 0 8px' }}>Les réunions en visioconférence de ABED.</p>
           <BandeauQuota quota={quota} />
         </div>
-        <button className="btn" onClick={ouvrirFormulaire} style={{ padding: '11px 18px', fontSize: 14 }}>
-          <Plus size={17} /> Nouvelle réunion
-        </button>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
+          <Link href="/reunions/agenda" className="btn secondary" style={{ padding: '11px 16px', fontSize: 14, textDecoration: 'none' }}>
+            <CalendarDays size={17} /> Agenda
+          </Link>
+          <button className="btn" onClick={ouvrirFormulaire} style={{ padding: '11px 18px', fontSize: 14 }}>
+            <Plus size={17} /> Nouvelle réunion
+          </button>
+        </div>
       </div>
 
       {!configure && (
@@ -331,6 +337,7 @@ function Ligne({ r, myId, configure, maintenant, passee }: { r: ReunionListe; my
           <span>{r.organisateur_id === myId ? 'Vous organisez' : `${r.organisateur?.prenoms ?? ''} ${r.organisateur?.nom ?? ''}`}</span>
           <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3 }}><Users size={12} /> {nb}</span>
           <span>{fmtDuree(r.duree_minutes)}</span>
+          {!passee && !r.annulee && r.ma_reponse && <BadgeReponse reponse={r.ma_reponse} />}
         </div>
       </div>
       {r.annulee ? (
@@ -345,4 +352,16 @@ function Ligne({ r, myId, configure, maintenant, passee }: { r: ReunionListe; my
       ) : null}
     </Link>
   )
+}
+
+export const STYLE_REPONSE: Record<string, { libelle: string; fg: string; bg: string }> = {
+  oui: { libelle: '✓ Oui', fg: '#166534', bg: '#dcfce7' },
+  peut_etre: { libelle: '? Peut-être', fg: '#92400e', bg: '#fef3c7' },
+  non: { libelle: '✕ Non', fg: '#991b1b', bg: '#fee2e2' },
+  attente: { libelle: 'À répondre', fg: '#1e40af', bg: '#dbeafe' },
+}
+
+export function BadgeReponse({ reponse, sansReponse = 'À répondre' }: { reponse: string | null; sansReponse?: string }) {
+  const st = STYLE_REPONSE[reponse ?? 'attente'] ?? STYLE_REPONSE.attente
+  return <span style={{ fontSize: 11, fontWeight: 700, color: st.fg, background: st.bg, padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap' }}>{reponse && reponse !== 'attente' ? st.libelle : sansReponse}</span>
 }
