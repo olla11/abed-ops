@@ -32,10 +32,12 @@ export function echapper(s: string) {
 
 export type ModeInvitation = 'invitation' | 'modification' | 'relance'
 
+// Icônes Lucide (check, circle-question-mark, x) en PNG : les messageries
+// n'affichent pas le SVG. Servies sans connexion depuis /email-icones/.
 const REPONSES_BOUTONS = [
-  { r: 'oui', libelle: '✅ Oui', fond: '#16a34a' },
-  { r: 'peut_etre', libelle: '🤔 Peut-être', fond: '#d97706' },
-  { r: 'non', libelle: '❌ Non', fond: '#dc2626' },
+  { r: 'oui', libelle: 'Oui', couleur: '#166534' },
+  { r: 'peut_etre', libelle: 'Peut-être', couleur: '#92400e' },
+  { r: 'non', libelle: 'Non', couleur: '#991b1b' },
 ] as const
 
 export function lienReponse(jeton: string, reponse?: string) {
@@ -47,8 +49,8 @@ export function gabaritEmail(titre: string, intro: string, r: Pick<Reunion, 'tit
   const reponses = opts.jeton ? `
     <div style="background:white;border:1px solid #e5e7eb;border-radius:8px;padding:14px 16px;margin-bottom:20px;text-align:center;">
       <p style="margin:0 0 10px;font-size:14px;font-weight:700;color:#111827;">Serez-vous présent(e) ?</p>
-      ${REPONSES_BOUTONS.map(b => `<a href="${lienReponse(opts.jeton!, b.r)}" style="display:inline-block;margin:3px 4px;background:${b.fond};color:white;padding:10px 18px;border-radius:8px;font-size:13px;font-weight:700;text-decoration:none;">${b.libelle}</a>`).join('')}
-      <p style="margin:10px 0 0;font-size:11.5px;color:#9ca3af;">Votre réponse est visible par l'organisateur. Vous pourrez la changer à tout moment.</p>
+      ${REPONSES_BOUTONS.map(b => `<a href="${lienReponse(opts.jeton!, b.r)}" style="display:inline-block;margin:3px 4px;background:#ffffff;border:1px solid #d1d5db;color:${b.couleur};padding:9px 16px;border-radius:8px;font-size:13.5px;font-weight:700;text-decoration:none;line-height:18px;"><img src="${APP_URL}/email-icones/${b.r}.png" width="16" height="16" alt="" style="display:inline-block;vertical-align:-3px;margin-right:6px;border:0;">${b.libelle}</a>`).join('')}
+      <p style="margin:10px 0 0;font-size:11.5px;color:#9ca3af;">Un clic suffit : votre réponse est enregistrée et visible par l'organisateur. Vous pourrez la changer à tout moment.</p>
     </div>` : ''
   return `
 <div style="font-family:Arial,sans-serif;max-width:560px;margin:0 auto;">

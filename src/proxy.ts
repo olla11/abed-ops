@@ -93,6 +93,7 @@ async function proxyInterne(req: NextRequest, event: NextFetchEvent) {
     path.startsWith('/reunion/externe/') ||
     // Réponse Oui / Non / Peut-être depuis l'email et abonnement agenda : lien signé.
     path.startsWith('/reunion/reponse/') ||
+    path.startsWith('/email-icones/') ||
     path === '/api/reunions/reponse' ||
     path.startsWith('/api/agenda/') ||
     path.startsWith('/api/reunions/externe/') ||

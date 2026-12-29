@@ -3,7 +3,7 @@ import type { CibleReponse } from '@/lib/reunions-jetons'
 
 export const REPONSES = ['oui', 'non', 'peut_etre'] as const
 export type Reponse = typeof REPONSES[number]
-const LIBELLE: Record<Reponse, string> = { oui: 'Oui ✅', non: 'Non ❌', peut_etre: 'Peut-être 🤔' }
+const LIBELLE: Record<Reponse, string> = { oui: 'Oui', non: 'Non', peut_etre: 'Peut-être' }
 
 // Charge la réunion et la ligne de l'invité désigné par un jeton (ou par la session).
 export async function chargerInvitation(admin: SupabaseClient, reunionId: string, cible: CibleReponse) {

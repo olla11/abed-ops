@@ -2,7 +2,7 @@
 import { useMemo, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock, Sparkles, CalendarDays } from 'lucide-react'
+import { Video, Plus, Users, AlertTriangle, Mail, X, ChevronDown, ChevronRight, Lock, Sparkles, CalendarDays, Check, CircleQuestionMark } from 'lucide-react'
 
 export type ReunionListe = {
   id: string; titre: string; debut: string; duree_minutes: number; annulee: boolean; organisateur_id: string
@@ -355,13 +355,18 @@ function Ligne({ r, myId, configure, maintenant, passee }: { r: ReunionListe; my
 }
 
 export const STYLE_REPONSE: Record<string, { libelle: string; fg: string; bg: string }> = {
-  oui: { libelle: '✓ Oui', fg: '#166534', bg: '#dcfce7' },
-  peut_etre: { libelle: '? Peut-être', fg: '#92400e', bg: '#fef3c7' },
-  non: { libelle: '✕ Non', fg: '#991b1b', bg: '#fee2e2' },
+  oui: { libelle: 'Oui', fg: '#166534', bg: '#dcfce7' },
+  peut_etre: { libelle: 'Peut-être', fg: '#92400e', bg: '#fef3c7' },
+  non: { libelle: 'Non', fg: '#991b1b', bg: '#fee2e2' },
   attente: { libelle: 'À répondre', fg: '#1e40af', bg: '#dbeafe' },
 }
 
 export function BadgeReponse({ reponse, sansReponse = 'À répondre' }: { reponse: string | null; sansReponse?: string }) {
   const st = STYLE_REPONSE[reponse ?? 'attente'] ?? STYLE_REPONSE.attente
-  return <span style={{ fontSize: 11, fontWeight: 700, color: st.fg, background: st.bg, padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap' }}>{reponse && reponse !== 'attente' ? st.libelle : sansReponse}</span>
+  const Icone = reponse === 'oui' ? Check : reponse === 'non' ? X : reponse === 'peut_etre' ? CircleQuestionMark : null
+  return (
+    <span style={{ display: 'inline-flex', alignItems: 'center', gap: 3, fontSize: 11, fontWeight: 700, color: st.fg, background: st.bg, padding: '2px 8px', borderRadius: 20, whiteSpace: 'nowrap' }}>
+      {Icone && <Icone size={11} strokeWidth={2.6} />}{reponse && reponse !== 'attente' ? st.libelle : sansReponse}
+    </span>
+  )
 }

@@ -2,7 +2,7 @@
 import { useEffect, useMemo, useRef, useState } from 'react'
 import Link from 'next/link'
 import { useRouter } from 'next/navigation'
-import { Video, Copy, Check, RefreshCw, Link2Off, Link2, Mail, Pencil, XCircle, MoreHorizontal, Lock, X, BellRing } from 'lucide-react'
+import { Video, Copy, Check, RefreshCw, Link2Off, Link2, Mail, Pencil, XCircle, MoreHorizontal, Lock, X, BellRing, CircleQuestionMark, Loader2 } from 'lucide-react'
 import { ChoixMembres, ConfirmationEmails, BadgeReponse, fmtDuree, inputStyle, labelStyle, type Membre } from '../ReunionsClient'
 import RapportReunionBloc from './RapportReunionBloc'
 import type { RapportReunion } from '@/lib/rapport-types'
@@ -114,14 +114,16 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
   const compte = (v: InfoReponse['reponse']) => invitesListe.filter(l => (reponses[l.cle]?.reponse ?? null) === v).length
   const sansReponse = compte(null)
 
-  async function repondre() {
-    if (!choixReponse) return
-    setOccupe(true); setMessage(null)
-    const res = await fetch(`/api/reunions/${r.id}/reponse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reponse: choixReponse, commentaire: commentaireReponse }) })
+  // Un clic sur Oui / Peut-être / Non enregistre directement la réponse.
+  const [reponseEnvoi, setReponseEnvoi] = useState<string | null>(null)
+  async function repondre(reponse: NonNullable<InfoReponse['reponse']>, avecCommentaire = false) {
+    setReponseEnvoi(avecCommentaire ? 'commentaire' : reponse); setMessage(null)
+    const res = await fetch(`/api/reunions/${r.id}/reponse`, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ reponse, commentaire: commentaireReponse }) })
     const j = await res.json().catch(() => ({}))
-    setOccupe(false)
+    setReponseEnvoi(null)
     if (!res.ok) { setMessage({ ok: false, texte: j.error ?? 'Réponse impossible.' }); return }
-    setMessage({ ok: true, texte: choixReponse === 'oui' ? 'Réponse enregistrée. Vous recevrez un rappel 30 minutes avant.' : 'Réponse enregistrée.' })
+    setChoixReponse(reponse)
+    setMessage({ ok: true, texte: avecCommentaire ? 'Commentaire envoyé.' : reponse === 'oui' ? 'Réponse « Oui » enregistrée. Vous recevrez un rappel 30 minutes avant.' : `Réponse « ${reponse === 'non' ? 'Non' : 'Peut-être'} » enregistrée.` })
     router.refresh()
   }
 
@@ -173,6 +175,7 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
         .rd-grille { display: grid; grid-template-columns: minmax(0, 1.6fr) minmax(0, 1fr); gap: 18px; align-items: start; }
         .rd-entete { display: flex; justify-content: space-between; align-items: flex-start; gap: 16px; flex-wrap: wrap; }
         .rd-ligne:hover { background: #f9fafb; }
+        @keyframes rd-tourne { to { transform: rotate(360deg) } } .rd-tourne { animation: rd-tourne 1s linear infinite; }
         .rd-lien-action { background: none; border: none; padding: 0; cursor: pointer; font-size: 12px; color: #6b7280; display: inline-flex; align-items: center; gap: 4px; }
         .rd-lien-action:hover { color: #111827; }
         @media (max-width: 900px) { .rd-grille { grid-template-columns: minmax(0, 1fr); } }
@@ -235,20 +238,24 @@ export default function ReunionDetailClient({ reunion: r, participants, presence
           <div style={{ flex: '1 1 200px', minWidth: 0 }}>
             <div style={{ fontSize: 14.5, fontWeight: 700, color: '#111827' }}>Serez-vous présent(e) ?</div>
             <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
-              {maReponse?.reponse ? <>Votre réponse : <BadgeReponse reponse={maReponse.reponse} /></> : 'L\'organisateur voit votre réponse. Avec « Oui », vous recevez un rappel 30 min avant.'}
+              {choixReponse ? <>Votre réponse : <BadgeReponse reponse={choixReponse} /> · un clic pour la changer</> : 'Un clic suffit. L\'organisateur voit votre réponse ; avec « Oui », vous recevez un rappel 30 min avant.'}
             </div>
           </div>
           <div style={{ display: 'flex', gap: 6, flexWrap: 'wrap' }}>
-            {([['oui', '✓ Oui', '#166534', '#dcfce7'], ['peut_etre', '? Peut-être', '#92400e', '#fef3c7'], ['non', '✕ Non', '#991b1b', '#fee2e2']] as const).map(([v, lib, fg, bg]) => (
-              <button key={v} onClick={() => setChoixReponse(v)} aria-pressed={choixReponse === v}
-                style={{ padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', fontFamily: 'inherit',
-                  border: `2px solid ${choixReponse === v ? fg : '#e5e7eb'}`, background: choixReponse === v ? bg : 'white', color: choixReponse === v ? fg : '#374151' }}>{lib}</button>
+            {([['oui', 'Oui', Check, '#166534', '#dcfce7'], ['peut_etre', 'Peut-être', CircleQuestionMark, '#92400e', '#fef3c7'], ['non', 'Non', X, '#991b1b', '#fee2e2']] as const).map(([v, lib, Icone, fg, bg]) => (
+              <button key={v} onClick={() => repondre(v)} disabled={!!reponseEnvoi || choixReponse === v} aria-pressed={choixReponse === v}
+                style={{ display: 'inline-flex', alignItems: 'center', gap: 6, padding: '8px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: reponseEnvoi || choixReponse === v ? 'default' : 'pointer', fontFamily: 'inherit',
+                  border: `1.5px solid ${choixReponse === v ? fg : '#e5e7eb'}`, background: choixReponse === v ? bg : 'white', color: choixReponse === v ? fg : '#374151' }}>
+                {reponseEnvoi === v ? <Loader2 size={15} className="rd-tourne" /> : <Icone size={15} strokeWidth={2.2} color={fg} />}{lib}
+              </button>
             ))}
           </div>
-          <div style={{ display: 'flex', gap: 6, flex: '1 1 100%' }}>
-            <input style={{ ...inputStyle, flex: 1 }} placeholder="Commentaire (facultatif)" maxLength={300} value={commentaireReponse} onChange={e => setCommentaireReponse(e.target.value)} />
-            <button className="btn" disabled={occupe || !choixReponse || (choixReponse === maReponse?.reponse && commentaireReponse === (maReponse?.commentaire ?? ''))} onClick={repondre}>Enregistrer</button>
-          </div>
+          {choixReponse && (
+            <div style={{ display: 'flex', gap: 6, flex: '1 1 100%' }}>
+              <input style={{ ...inputStyle, flex: 1 }} placeholder="Ajouter un commentaire (facultatif)" maxLength={300} value={commentaireReponse} onChange={e => setCommentaireReponse(e.target.value)} />
+              <button className="btn secondary" disabled={!!reponseEnvoi || commentaireReponse === (maReponse?.commentaire ?? '')} onClick={() => repondre(choixReponse, true)}>Envoyer</button>
+            </div>
+          )}
         </section>
       )}
 
