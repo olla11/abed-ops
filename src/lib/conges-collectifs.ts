@@ -39,7 +39,14 @@ async function ajusterSoldes(admin: SupabaseClient, profileIds: string[], typeId
   }
 }
 
-function emailConge(prenoms: string, titre: string, debut: string, fin: string, nbJours: number, decompter: boolean, auteur: string, annule = false) {
+// La décision revient à la Direction Exécutive : l'email cite sa note de
+// service, jamais le nom de la personne qui saisit le congé dans My ABED.
+function phraseDecision(reference?: string | null) {
+  const ref = reference?.trim()
+  return `Conformément à la note de service${ref ? ` ${echapper(ref)}` : ''} de la Direction Exécutive.`
+}
+
+function emailConge(prenoms: string, titre: string, debut: string, fin: string, nbJours: number, decompter: boolean, reference: string | null, annule = false) {
   const sujet = annule ? `Congé collectif annulé : ${titre}` : `Congé collectif : ${titre}`
   const html = `
   <div style="font-family:Arial,Helvetica,sans-serif;max-width:560px;margin:0 auto;background:#f9fafb;border:1px solid #e5e7eb;border-radius:12px;overflow:hidden">
@@ -59,7 +66,7 @@ function emailConge(prenoms: string, titre: string, debut: string, fin: string, 
       </div>
       ${annule ? '' : `<p style="margin:16px 0 0;font-size:13px;color:#6b7280">Le badgeage n'est pas attendu pendant cette période.</p>`}
       <p style="margin:18px 0 0;text-align:center"><a href="${APP_URL}/conges" style="display:inline-block;background:#064e3b;color:white;padding:10px 20px;border-radius:8px;font-weight:700;text-decoration:none;font-size:13px">Voir mes congés</a></p>
-      <p style="margin:16px 0 0;font-size:12px;color:#9ca3af">Décidé par ${echapper(auteur)}.</p>
+      <p style="margin:16px 0 0;font-size:12px;color:#6b7280">${phraseDecision(reference)}</p>
     </div>
   </div>`
   return { sujet, html }
@@ -69,11 +76,10 @@ export type CreationCollectif = {
   titre: string; date_debut: string; date_fin: string
   decompter: boolean; nb_jours?: number | null
   exclus: string[]; prevenir_email: boolean
+  reference_note?: string | null
 }
 
 export async function creerCongeCollectif(admin: SupabaseClient, auteurId: string, p: CreationCollectif) {
-  const { data: auteur } = await admin.from('profiles').select('prenoms, nom').eq('id', auteurId).single()
-  const nomAuteur = auteur ? `${auteur.prenoms} ${auteur.nom}` : 'la direction'
 
   const { data: type } = await admin.from('types_conge').select('id').eq('nom', 'Congé annuel').eq('actif', true).limit(1).maybeSingle()
   if (!type) throw new Error('Type « Congé annuel » introuvable.')
@@ -106,6 +112,7 @@ export async function creerCongeCollectif(admin: SupabaseClient, auteurId: strin
   const { data: collectif, error: e1 } = await admin.from('conges_collectifs').insert({
     titre: p.titre, date_debut: p.date_debut, date_fin: p.date_fin, nb_jours: nbJours,
     type_conge_id: type.id, decompter: p.decompter, nb_personnes: cibles.length, cree_par: auteurId,
+    reference_note: p.reference_note?.trim() || null,
   }).select('*').single()
   if (e1 || !collectif) throw new Error(e1?.message ?? 'Création impossible.')
 
@@ -140,7 +147,7 @@ export async function creerCongeCollectif(admin: SupabaseClient, auteurId: strin
   if (p.prevenir_email) {
     for (const x of cibles) {
       if (!x.email) continue
-      const { sujet, html } = emailConge(x.prenoms, p.titre, p.date_debut, p.date_fin, nbJours, p.decompter, nomAuteur)
+      const { sujet, html } = emailConge(x.prenoms, p.titre, p.date_debut, p.date_fin, nbJours, p.decompter, p.reference_note ?? null)
       try { await sendEmail({ to: x.email, subject: sujet, html }); emails++ } catch (e) { console.error('[conge-collectif] email', e) }
       await pause(550) // Resend : 2 envois par seconde au maximum
     }
@@ -149,7 +156,7 @@ export async function creerCongeCollectif(admin: SupabaseClient, auteurId: strin
   return { collectif, personnes: cibles.length, ignores, emails, marqueursRetires: marqueursRetires ?? 0 }
 }
 
-export async function annulerCongeCollectif(admin: SupabaseClient, auteurId: string, id: string, prevenirEmail: boolean) {
+export async function annulerCongeCollectif(admin: SupabaseClient, _auteurId: string, id: string, prevenirEmail: boolean) {
   const { data: c } = await admin.from('conges_collectifs').select('*').eq('id', id).single()
   if (!c) throw new Error('Congé collectif introuvable.')
   const { data: lignes } = await admin.from('conges').select('profile_id, profile:profiles!profile_id(prenoms, email)').eq('conge_collectif_id', id)
@@ -175,10 +182,9 @@ export async function annulerCongeCollectif(admin: SupabaseClient, auteurId: str
   })))
 
   if (prevenirEmail) {
-    const { data: auteur } = await admin.from('profiles').select('prenoms, nom').eq('id', auteurId).single()
     for (const x of personnes) {
       if (!x.profile?.email) continue
-      const { sujet, html } = emailConge(x.profile.prenoms, c.titre, c.date_debut, c.date_fin, Number(c.nb_jours), c.decompter, auteur ? `${auteur.prenoms} ${auteur.nom}` : 'la direction', true)
+      const { sujet, html } = emailConge(x.profile.prenoms, c.titre, c.date_debut, c.date_fin, Number(c.nb_jours), c.decompter, c.reference_note ?? null, true)
       try { await sendEmail({ to: x.profile.email, subject: sujet, html }) } catch (e) { console.error('[conge-collectif] email', e) }
       await pause(550)
     }

@@ -28,6 +28,7 @@ export async function POST(req: NextRequest) {
     const r = await creerCongeCollectif(createAdminClient(), user.id, {
       titre, date_debut, date_fin, nb_jours: nb,
       decompter: !!b.decompter, prevenir_email: !!b.prevenir_email,
+      reference_note: typeof b.reference_note === 'string' ? b.reference_note.slice(0, 120) : null,
       exclus: Array.isArray(b.exclus) ? b.exclus.filter((x: unknown) => typeof x === 'string') : [],
     })
     revalidateTag('conges', 'max')

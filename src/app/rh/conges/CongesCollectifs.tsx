@@ -6,7 +6,7 @@ import { joursOuvresParAnnee, total } from '@/lib/jours-ouvres'
 
 export type Collectif = {
   id: string; titre: string; date_debut: string; date_fin: string; nb_jours: number
-  decompter: boolean; nb_personnes: number; created_at: string
+  decompter: boolean; nb_personnes: number; created_at: string; reference_note?: string | null
   auteur: { prenoms: string; nom: string } | null
 }
 type Personne = { id: string; nom: string; prenoms: string; direction?: string | null; fonction?: string | null }
@@ -30,6 +30,7 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
   const [fin, setFin] = useState('')
   const [joursCorriges, setJoursCorriges] = useState('')
   const [decompter, setDecompter] = useState(false)
+  const [reference, setReference] = useState('')
   const [email, setEmail] = useState(true)
   const [exclus, setExclus] = useState<Set<string>>(new Set())
   const [recherche, setRecherche] = useState('')
@@ -56,7 +57,7 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
     setEnvoi(true); setMessage(null)
     const res = await fetch('/api/conges/collectifs', {
       method: 'POST', headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ titre, date_debut: debut, date_fin: fin, nb_jours: joursCorriges === '' ? null : Number(joursCorriges), decompter, prevenir_email: email, exclus: [...exclus] }),
+      body: JSON.stringify({ titre, date_debut: debut, date_fin: fin, nb_jours: joursCorriges === '' ? null : Number(joursCorriges), decompter, reference_note: reference, prevenir_email: email, exclus: [...exclus] }),
     })
     const j = await res.json().catch(() => ({}))
     setEnvoi(false); setConfirmer(false)
@@ -66,7 +67,7 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
     if (j.marqueursRetires) morceaux.push(`${j.marqueursRetires} absence(s) de badgeage effacée(s) sur la période.`)
     if (j.ignores?.length) morceaux.push(`Déjà en congé, non concerné(s) : ${j.ignores.join(', ')}.`)
     setMessage({ ok: true, texte: morceaux.join(' ') })
-    setDebut(''); setFin(''); setJoursCorriges(''); setExclus(new Set())
+    setDebut(''); setFin(''); setJoursCorriges(''); setReference(''); setExclus(new Set())
     router.refresh()
   }
 
@@ -96,6 +97,13 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
           <div style={{ gridColumn: '1 / -1' }}>
             <label style={etiquette}>Intitulé</label>
             <input style={champ} value={titre} maxLength={120} onChange={e => setTitre(e.target.value)} />
+          </div>
+          <div style={{ gridColumn: '1 / -1' }}>
+            <label style={etiquette}>Référence de la note de service de la Direction Exécutive <span style={{ fontWeight: 400, color: '#9ca3af' }}>(facultatif)</span></label>
+            <input style={champ} value={reference} maxLength={120} placeholder="Ex : n° 012/2026/DE du 18 décembre 2026" onChange={e => setReference(e.target.value)} />
+            <p style={{ margin: '4px 0 0', fontSize: 12, color: '#6b7280' }}>
+              L&apos;email indiquera : « Conformément à la note de service{reference.trim() ? ` ${reference.trim()}` : ''} de la Direction Exécutive. »
+            </p>
           </div>
           <div>
             <label style={etiquette}>Premier jour de congé</label>
@@ -178,7 +186,8 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
                 </div>
                 <div style={{ fontSize: 12.5, color: '#6b7280', marginTop: 2 }}>
                   {dateFr(c.date_debut)} → {dateFr(c.date_fin)} · {c.nb_jours} j ouvré(s) · {c.nb_personnes} personne(s) · {c.decompter ? 'décompté du solde' : 'non décompté'}
-                  {c.auteur && <> · par {c.auteur.prenoms} {c.auteur.nom}</>}
+                  {c.reference_note && <> · note DE {c.reference_note}</>}
+                  {c.auteur && <> · enregistré par {c.auteur.prenoms} {c.auteur.nom}</>}
                 </div>
               </div>
               <button onClick={() => { setAAnnuler(c); setEmailAnnulation(true) }} disabled={envoi}
@@ -198,6 +207,7 @@ export default function CongesCollectifs({ collectifs, personnel }: { collectifs
                 <h3 style={{ margin: '0 0 10px', fontSize: 16 }}>Confirmer le congé collectif</h3>
                 <p style={{ fontSize: 13.5, color: '#374151', margin: '0 0 6px' }}><strong>{titre}</strong></p>
                 <p style={{ fontSize: 13.5, color: '#374151', margin: '0 0 6px' }}>Du {dateFr(debut)} au {dateFr(fin)} · {nbJours} jour(s) ouvré(s)</p>
+                <p style={{ fontSize: 13, color: '#6b7280', margin: '0 0 6px' }}>Conformément à la note de service{reference.trim() ? ` ${reference.trim()}` : ''} de la Direction Exécutive.</p>
                 <p style={{ fontSize: 13.5, color: '#374151', margin: '0 0 16px' }}>
                   {concernes.length} personne(s) · {decompter ? 'décompté du solde annuel' : 'non décompté du solde'} · {email ? 'email + notification' : 'notification seulement'}
                 </p>
