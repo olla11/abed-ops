@@ -18,9 +18,10 @@ export default async function CongesRHPage() {
   const role = me?.role ?? ''
   if (!(estRH(role) || ['admin', 'superadmin', 'de', 'dp', 'administrateur'].includes(role))) redirect('/dashboard')
 
-  const [conges, soldes, personnel, typesConge] = await Promise.all([
+  const [conges, soldes, personnel, typesConge, { data: collectifs }] = await Promise.all([
     getCachedCongesRH(), getCachedSoldesCongesRH(), getCachedPersonnel(), getCachedTypesConge(),
+    supabase.from('conges_collectifs').select('*, auteur:profiles!cree_par(prenoms, nom)').order('date_debut', { ascending: false }),
   ])
 
-  return <CongesRHClient conges={conges as any[]} soldes={soldes as any[]} personnel={personnel as any[]} typesConge={typesConge as any[]} role={role} />
+  return <CongesRHClient conges={conges as any[]} soldes={soldes as any[]} personnel={personnel as any[]} typesConge={typesConge as any[]} role={role} collectifs={(collectifs ?? []) as any[]} />
 }

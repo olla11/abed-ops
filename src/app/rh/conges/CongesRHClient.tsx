@@ -2,6 +2,7 @@
 import { useState } from 'react'
 import Pagination, { paginate } from '@/components/Pagination'
 import { estRH } from '@/lib/roles'
+import CongesCollectifs, { type Collectif } from './CongesCollectifs'
 
 type Conge = {
   id: string; statut: string; date_debut: string; date_fin: string; nb_jours: number | null
@@ -15,7 +16,7 @@ type Solde = {
   profile: { nom: string; prenoms: string; direction: string | null } | null
   type_conge: { nom: string } | null
 }
-type Personnel = { id: string; nom: string; prenoms: string; civilite: string | null }
+type Personnel = { id: string; nom: string; prenoms: string; civilite: string | null; direction?: string | null; fonction?: string | null }
 type TypeConge = { id: string; nom: string; jours_annuels: number }
 
 const STATUT: Record<string, { label: string; color: string; bg: string }> = {
@@ -31,7 +32,7 @@ const inputStyle: React.CSSProperties = {
   border: '1px solid var(--abed-border)', outline: 'none',
 }
 
-export default function CongesRHClient({ conges: initial, soldes, personnel, typesConge, role }: { conges: Conge[]; soldes: Solde[]; personnel: Personnel[]; typesConge: TypeConge[]; role: string }) {
+export default function CongesRHClient({ conges: initial, soldes, personnel, typesConge, role, collectifs }: { conges: Conge[]; soldes: Solde[]; personnel: Personnel[]; typesConge: TypeConge[]; role: string; collectifs: Collectif[] }) {
   // Secours admin/superadmin à chaque étape (y compris celle du responsable
   // technique, normalement traitée sur /conges par l'intéressé lui-même) —
   // RH/CAF ne valident que leur propre étape, plus celle du N1 à sa place.
@@ -42,7 +43,7 @@ export default function CongesRHClient({ conges: initial, soldes, personnel, typ
   const [conges, setConges] = useState(initial)
   const [filterStatut, setFilterStatut] = useState('')
   const [page, setPage] = useState(1)
-  const [vue, setVue] = useState<'demandes' | 'soldes'>('demandes')
+  const [vue, setVue] = useState<'demandes' | 'soldes' | 'collectifs'>('demandes')
   const [pageSoldes, setPageSoldes] = useState(1)
   const [filterSolde, setFilterSolde] = useState('')
   const [actionTarget, setActionTarget] = useState<Conge | null>(null)
@@ -125,12 +126,15 @@ export default function CongesRHClient({ conges: initial, soldes, personnel, typ
     <div className="page-container">
       <div style={{ display: 'flex', justifyContent: 'space-between', alignItems: 'center', marginBottom: 16, flexWrap: 'wrap', gap: 12 }}>
         <h2 style={{ color: 'var(--abed-green)', fontSize: 20, margin: 0 }}>Congés</h2>
-        <div style={{ display: 'flex', gap: 8 }}>
+        <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap' }}>
           <button onClick={() => setVue('demandes')} style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', border: '1px solid var(--abed-border)', background: vue === 'demandes' ? 'var(--abed-green)' : 'white', color: vue === 'demandes' ? 'white' : '#374151' }}>
             Demandes ({filtered.length})
           </button>
           <button onClick={() => setVue('soldes')} style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', border: '1px solid var(--abed-border)', background: vue === 'soldes' ? 'var(--abed-green)' : 'white', color: vue === 'soldes' ? 'white' : '#374151' }}>
             Soldes de congés
+          </button>
+          <button onClick={() => setVue('collectifs')} style={{ padding: '6px 14px', borderRadius: 8, fontSize: 13, fontWeight: 700, cursor: 'pointer', border: '1px solid var(--abed-border)', background: vue === 'collectifs' ? 'var(--abed-green)' : 'white', color: vue === 'collectifs' ? 'white' : '#374151' }}>
+            Congés collectifs
           </button>
         </div>
       </div>
@@ -226,6 +230,8 @@ export default function CongesRHClient({ conges: initial, soldes, personnel, typ
       </div>
       </>
       )}
+
+      {vue === 'collectifs' && <CongesCollectifs collectifs={collectifs} personnel={personnel} />}
 
       {actionTarget && (
         <div style={{ position: 'fixed', inset: 0, background: 'rgba(0,0,0,.4)', zIndex: 500, display: 'flex', alignItems: 'center', justifyContent: 'center' }}>
